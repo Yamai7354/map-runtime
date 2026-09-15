@@ -1,0 +1,3 @@
+# Keep uv's temporary archives and cache on the repository drive. This avoids
+# Windows cross-volume rename failures when the checkout lives on E:.
+cache-dir = ".uv-cache"
