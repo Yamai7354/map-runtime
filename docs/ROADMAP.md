@@ -1,5 +1,7 @@
 # MAP Runtime Roadmap v0.1
 
+All planned milestones below are implemented and verified as of 2026-09-16. Current evidence and exact reference-session IDs live in [STATUS.md](STATUS.md).
+
 | Milestone | Goal | Exit result |
 |---|---|---|
 | M0: Contracts & Skeleton | Define stable boundaries and prove one event path | Runtime starts; plugins register; synthetic source reaches synthetic consumer |

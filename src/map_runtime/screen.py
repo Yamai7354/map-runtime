@@ -88,9 +88,17 @@ class ScreenCaptureSource:
             while True:
                 try:
                     await publish(await self.capture_one())
+                    self._status = ComponentHealth(
+                        ComponentStatus.HEALTHY, f"monitor {self.monitor} capturing"
+                    )
                     await asyncio.sleep(1.0 / self.capture_hz)
                 except asyncio.CancelledError:
                     break
+                except Exception as exc:  # noqa: BLE001 - source failure boundary
+                    self._status = ComponentHealth(
+                        ComponentStatus.DEGRADED, f"{type(exc).__name__}: {exc}; retrying"
+                    )
+                    await asyncio.sleep(min(1.0, 1.0 / self.capture_hz))
 
         self._task = asyncio.create_task(run(), name=f"screen-{self.monitor}")
 

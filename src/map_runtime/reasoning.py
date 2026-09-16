@@ -77,7 +77,12 @@ class MultimodalContextAssembler:
             uncertainty.append("expected streams are missing")
         knowledge: tuple[KnowledgeRecord, ...] = ()
         if self.knowledge is not None:
-            knowledge = tuple(await self.knowledge.search(trigger.event_type, limit=5))
+            try:
+                knowledge = tuple(await self.knowledge.search(trigger.event_type, limit=5))
+            except Exception as exc:  # noqa: BLE001 - optional provider failure isolation
+                uncertainty.append(
+                    f"knowledge provider unavailable: {type(exc).__name__}: {exc}"
+                )
         return MultimodalContext(
             trigger,
             nearby,

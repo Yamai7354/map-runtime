@@ -235,8 +235,16 @@ class UsbDeviceSource:
                         if current[identity].device != self._known[identity].device:
                             await publish(self._event("map.usb.reenumerated", current[identity]))
                     self._known = current
+                    self._status = ComponentHealth(
+                        ComponentStatus.HEALTHY,
+                        f"monitoring {len(self._known)} matching USB serial device(s)",
+                    )
                 except asyncio.CancelledError:
                     break
+                except Exception as exc:  # noqa: BLE001 - source failure boundary
+                    self._status = ComponentHealth(
+                        ComponentStatus.DEGRADED, f"{type(exc).__name__}: {exc}; retrying"
+                    )
 
         self._task = asyncio.create_task(run(), name="usb-device-monitor")
 

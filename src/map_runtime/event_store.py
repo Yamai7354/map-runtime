@@ -11,6 +11,14 @@ from typing import Any, Self
 from map_runtime.contracts import ComponentRole, EventEnvelope, PluginManifest
 
 
+class EventStoreUnavailableError(RuntimeError):
+    pass
+
+
+class EventStoreCorruptionError(RuntimeError):
+    pass
+
+
 class SQLiteEventStore:
     manifest = PluginManifest(
         name="map.sqlite-event-store",
@@ -21,29 +29,34 @@ class SQLiteEventStore:
     def __init__(self, path: Path) -> None:
         self.path = path
         path.parent.mkdir(parents=True, exist_ok=True)
-        self._db = sqlite3.connect(path)
-        self._db.execute("PRAGMA journal_mode=WAL")
-        self._db.execute(
-            """
-            CREATE TABLE IF NOT EXISTS events (
-                event_id TEXT PRIMARY KEY,
-                session_id TEXT NOT NULL,
-                wall_time TEXT NOT NULL,
-                monotonic_ns INTEGER NOT NULL,
-                event_type TEXT NOT NULL,
-                source_id TEXT NOT NULL,
-                confidence REAL NOT NULL,
-                correlation_id TEXT,
-                pinned INTEGER NOT NULL DEFAULT 0,
-                preserved INTEGER NOT NULL DEFAULT 0,
-                event_json TEXT NOT NULL
+        try:
+            self._db = sqlite3.connect(path)
+            self._db.execute("PRAGMA journal_mode=WAL")
+            self._db.execute(
+                """
+                CREATE TABLE IF NOT EXISTS events (
+                    event_id TEXT PRIMARY KEY,
+                    session_id TEXT NOT NULL,
+                    wall_time TEXT NOT NULL,
+                    monotonic_ns INTEGER NOT NULL,
+                    event_type TEXT NOT NULL,
+                    source_id TEXT NOT NULL,
+                    confidence REAL NOT NULL,
+                    correlation_id TEXT,
+                    pinned INTEGER NOT NULL DEFAULT 0,
+                    preserved INTEGER NOT NULL DEFAULT 0,
+                    event_json TEXT NOT NULL
+                )
+                """
             )
-            """
-        )
-        self._db.execute(
-            "CREATE INDEX IF NOT EXISTS idx_events_query ON events(session_id, monotonic_ns, event_type, source_id)"
-        )
-        self._db.commit()
+            self._db.execute(
+                "CREATE INDEX IF NOT EXISTS idx_events_query ON events(session_id, monotonic_ns, event_type, source_id)"
+            )
+            self._db.commit()
+        except sqlite3.Error as exc:
+            raise EventStoreUnavailableError(
+                f"cannot open SQLite event store {path}: {type(exc).__name__}: {exc}"
+            ) from exc
 
     async def append(self, event: EventEnvelope) -> None:
         self._db.execute(
@@ -100,7 +113,15 @@ class SQLiteEventStore:
         rows = self._db.execute(
             f"SELECT event_json FROM events{where} ORDER BY monotonic_ns, event_id", values
         ).fetchall()
-        return tuple(EventEnvelope.from_dict(json.loads(row[0])) for row in rows)
+        events = []
+        for row in rows:
+            try:
+                events.append(EventEnvelope.from_dict(json.loads(row[0])))
+            except (KeyError, TypeError, ValueError, json.JSONDecodeError) as exc:
+                raise EventStoreCorruptionError(
+                    f"invalid event record in {self.path}: {type(exc).__name__}: {exc}"
+                ) from exc
+        return tuple(events)
 
     def preserve(self, event_id: str, *, pinned: bool = False) -> None:
         self._db.execute(

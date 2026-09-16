@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import shutil
 from datetime import datetime
 from pathlib import Path
 from uuid import uuid4
@@ -24,14 +25,23 @@ class FilesystemMediaStore:
         roles=frozenset({ComponentRole.MEDIA_STORE}),
     )
 
-    def __init__(self, root: Path) -> None:
+    def __init__(self, root: Path, *, min_free_bytes: int = 0) -> None:
+        if min_free_bytes < 0:
+            raise ValueError("min_free_bytes cannot be negative")
         self.root = root.resolve()
         self.root.mkdir(parents=True, exist_ok=True)
         self._index = self.root / "media-index.jsonl"
+        self.min_free_bytes = min_free_bytes
 
     async def put(
         self, content: bytes, *, media_type: str, time_range: TimeRange
     ) -> MediaReference:
+        free = shutil.disk_usage(self.root).free
+        required = self.min_free_bytes + len(content)
+        if free < required:
+            raise OSError(
+                f"media store disk pressure: {free} bytes free, {required} bytes required"
+            )
         digest = hashlib.sha256(content).hexdigest()
         suffix = _suffix_for(media_type)
         target = self.root / digest[:2] / f"{digest}{suffix}"

@@ -37,6 +37,7 @@ class OpenCVCameraSource:
     media_store: FilesystemMediaStore
     device_index: int = 0
     capture_hz: float = 1.0
+    reconnect_seconds: float = 1.0
     manifest: PluginManifest = field(
         default_factory=lambda: PluginManifest(
             name="map.camera.opencv",
@@ -55,8 +56,11 @@ class OpenCVCameraSource:
     async def initialize(self, settings: dict[str, Any]) -> None:
         self.device_index = int(settings.get("device_index", self.device_index))
         self.capture_hz = float(settings.get("capture_hz", self.capture_hz))
+        self.reconnect_seconds = float(settings.get("reconnect_seconds", self.reconnect_seconds))
         if self.capture_hz <= 0:
             raise ValueError("capture_hz must be positive")
+        if self.reconnect_seconds <= 0:
+            raise ValueError("reconnect_seconds must be positive")
 
     def open(self) -> CameraInfo:
         try:
@@ -108,6 +112,10 @@ class OpenCVCameraSource:
             encoded.tobytes(), media_type="image/jpeg", time_range=TimeRange(start, end)
         )
         evidence = EvidenceReference("media", media.uri, TimeRange(start, end), media)
+        self._status = ComponentHealth(
+            ComponentStatus.HEALTHY,
+            f"camera {self.device_index} capturing",
+        )
         return EventEnvelope.new(
             timestamp=end,
             source=self.manifest.name,
@@ -125,12 +133,18 @@ class OpenCVCameraSource:
         self.open()
 
         async def run() -> None:
-            try:
-                while True:
+            while True:
+                try:
                     await publish(await self.capture_one())
                     await asyncio.sleep(1.0 / self.capture_hz)
-            except asyncio.CancelledError:
-                pass
+                except asyncio.CancelledError:
+                    break
+                except Exception as exc:  # noqa: BLE001 - source failure boundary
+                    self._status = ComponentHealth(
+                        ComponentStatus.DEGRADED, f"{type(exc).__name__}: {exc}; retrying"
+                    )
+                    self._release_capture()
+                    await asyncio.sleep(self.reconnect_seconds)
 
         self._task = asyncio.create_task(run(), name=f"camera-{self.device_index}")
 
@@ -142,10 +156,13 @@ class OpenCVCameraSource:
             self._task.cancel()
             await self._task
             self._task = None
-        if self._capture is not None:
-            self._capture.release()
-            self._capture = None
+        self._release_capture()
         self._status = ComponentHealth(ComponentStatus.OFFLINE, "stopped")
 
     async def dispose(self) -> None:
         await self.stop()
+
+    def _release_capture(self) -> None:
+        if self._capture is not None:
+            self._capture.release()
+            self._capture = None

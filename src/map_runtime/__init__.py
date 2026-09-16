@@ -1,5 +1,6 @@
 """MAP Runtime public contracts."""
 
+from map_runtime.api import PLUGIN_API_VERSION, ProviderCompatibilityError, require_compatible
 from map_runtime.contracts import (
     Capability,
     ComponentHealth,
@@ -28,6 +29,7 @@ from map_runtime.contracts import (
 from map_runtime.runtime import MapRuntime
 
 __all__ = [
+    "PLUGIN_API_VERSION",
     "Capability",
     "ComponentHealth",
     "ComponentRole",
@@ -42,6 +44,7 @@ __all__ = [
     "Observation",
     "ObservationReference",
     "PluginManifest",
+    "ProviderCompatibilityError",
     "RegionOfInterest",
     "ResolvedSpeechRequest",
     "SpeechCapabilitySchema",
@@ -52,4 +55,5 @@ __all__ = [
     "TimelinePoint",
     "VoiceIdentityBundle",
     "VoiceProfileReference",
+    "require_compatible",
 ]

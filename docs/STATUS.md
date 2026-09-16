@@ -40,6 +40,12 @@ Status against **MAP Runtime — Complete Revised Jira Plan for Codex**, verifie
 - **MAP-1301 through MAP-1305:** complete six-stream ReSpeaker/XIAO configuration, reset and firmware-flash
   state machines, ROI-based physical hardware observations, and an end-to-end retained-session processor
   covering correlation, evidence preservation, SQLite, KGK promotion, MAR review/expansion, and replay.
+- **MAP-1401 through MAP-1406:** frozen plugin API v1, compatibility and permission enforcement, typed SDK
+  scaffolds for every provider role, explicit disk/SQLite/corruption/provider failure handling, recovery tests,
+  packaged type information, optional voice installation, security review, and complete setup/integration docs.
+- **MAP-1407:** release tooling, source/wheel builds, tracked-file privacy scan, and third-party notice review
+  are complete. Public-release completion is intentionally blocked only on the project owner's outbound
+  license selection; the release checker fails closed while `LICENSE` is absent.
 
 ## Real-device evidence
 

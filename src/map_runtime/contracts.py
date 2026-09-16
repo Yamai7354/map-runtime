@@ -540,9 +540,12 @@ class PluginManifest:
     roles: frozenset[ComponentRole]
     capabilities: frozenset[Capability] = frozenset()
     description: str = ""
+    api_version: int = 1
 
     def __post_init__(self) -> None:
         if not self.name or not self.version:
             raise ValueError("plugin name and version are required")
         if not self.roles:
             raise ValueError("plugin must declare at least one role")
+        if self.api_version < 1:
+            raise ValueError("plugin API version must be positive")

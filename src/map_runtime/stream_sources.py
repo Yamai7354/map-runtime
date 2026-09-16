@@ -87,6 +87,10 @@ class MicrophoneSource:
         media = await self.media_store.put(
             output.getvalue(), media_type="audio/wav", time_range=interval
         )
+        self._status = ComponentHealth(
+            ComponentStatus.HEALTHY,
+            f"microphone {self.device!s} capturing at {self.sample_rate} Hz",
+        )
         return EventEnvelope.new(
             timestamp=end,
             source=self.manifest.name,

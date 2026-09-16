@@ -23,13 +23,16 @@ The first reference implementation will support ReSpeaker XVF3800/XIAO hardware 
 
 ## Current state
 
-The revised M0-M3 foundation and the M4 real-source providers are implemented:
+The complete revised M0-M14 plan is implemented:
 
 - canonical event/evidence/provider contracts, lifecycle discovery, and health;
 - source-filtered failure-isolated event transport, sessions, TOML configuration, and live health CLI;
 - canonical clock, bounded/pinnable buffers, manual evidence windows, and filesystem media storage;
 - a queryable SQLite operational event ledger with preservation-aware retention;
 - real OpenCV camera, sounddevice microphone, serial, USB-serial device, terminal-tail, and screen sources.
+- local perception, attention, correlation, preservation, replay, KGK and MAR adapters;
+- verified Chatterbox Turbo speech output and ReSpeaker/XIAO end-to-end reference workflow;
+- frozen plugin API v1, SDK scaffolds, capability enforcement, recovery tests, and release tooling.
 
 The real Rocketfish camera milestone passes. Camera, microphone, COM5 serial, XIAO USB presence,
 and screen capture have each run successfully on the reference machine. MAP-408 passed with synchronized
@@ -51,7 +54,7 @@ uv run pytest
 Install optional real-source dependencies and run the hardware paths:
 
 ```powershell
-uv sync --all-extras
+uv sync --extra camera --extra sensors
 uv run map-runtime camera-smoke --device-index 0
 uv run map-runtime run examples/rocketfish.toml --seconds 30
 uv run map-runtime run examples/rocketfish-microphone.toml --seconds 5
@@ -68,6 +71,9 @@ src/map_runtime/       runtime contracts and M0 implementation
 tests/                 acceptance-oriented tests
 docs/ARCHITECTURE.md   system boundaries and invariants
 docs/ROADMAP.md        M0-M9 milestone roadmap
+docs/GETTING_STARTED.md setup and first session
+docs/SDK.md            plugin API v1 and provider creation
+docs/SECURITY.md       permissions and privacy review
 docs/tickets/          implementation-ready work
 docs/decisions/        architecture decision records
 ```

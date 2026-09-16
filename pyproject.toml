@@ -19,6 +19,9 @@ sensors = [
   "pyserial>=3.5,<4",
   "sounddevice>=0.5,<1",
 ]
+voice = [
+  "chatterbox-tts==0.1.7",
+]
 
 [project.scripts]
 map-runtime = "map_runtime.cli:main"
@@ -33,6 +36,7 @@ dev = [
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/map_runtime"]
+include = ["src/map_runtime/py.typed"]
 
 [tool.pytest.ini_options]
 addopts = "-q"

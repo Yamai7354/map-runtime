@@ -6,8 +6,10 @@ from collections.abc import Iterable
 from importlib.metadata import entry_points
 from typing import Any
 
+from map_runtime.api import require_compatible
 from map_runtime.contracts import ComponentHealth, ComponentStatus, PluginManifest
 from map_runtime.ports import PluginProvider, PublishEvent
+from map_runtime.security import PermissionPolicy
 
 
 class DuplicatePluginError(ValueError):
@@ -15,10 +17,13 @@ class DuplicatePluginError(ValueError):
 
 
 class PluginRegistry:
-    def __init__(self) -> None:
+    def __init__(self, permission_policy: PermissionPolicy | None = None) -> None:
         self._plugins: dict[str, PluginManifest] = {}
+        self.permission_policy = permission_policy or PermissionPolicy()
 
     def register(self, manifest: PluginManifest) -> None:
+        require_compatible(manifest)
+        self.permission_policy.require(manifest)
         if manifest.name in self._plugins:
             raise DuplicatePluginError(f"plugin already registered: {manifest.name}")
         self._plugins[manifest.name] = manifest

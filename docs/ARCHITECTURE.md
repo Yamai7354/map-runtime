@@ -45,7 +45,7 @@ Every arrow is a contract boundary. Components exchange immutable values, events
 
 ### Provider layer
 
-`Source`, `PerceptionProvider`, `AttentionProvider`, `MediaStore`, `MemoryProvider`, `ReasoningProvider`, and `Consumer` are replaceable interfaces. `PluginManifest` declares roles and capabilities. A planned optional `SpeechSynthesisProvider` follows the same rule: core defines the transport seam, while provider packages publish their real capability schemas.
+`SourceProvider`, `PerceptionProvider`, `AttentionProvider`, `MediaStore`, `EventStore`, `KnowledgeProvider`, `ReasoningProvider`, `Consumer`, `OutputProvider`, and `SpeechSynthesisProvider` are replaceable interfaces. `PluginManifest` declares roles, capabilities, and plugin API version. Core defines the transport seams while provider packages publish their real capability schemas.
 
 ## APE, MAR, and voice-output boundary
 
@@ -64,10 +64,6 @@ The XVF3800 performs microphone-array processing such as AEC, AGC, direction of 
 
 The existing verified Voice Lab distinction must remain intact when the reference adapter is built: Conference monitoring/playback and the ASR auto-beam are different routes. M8 will integrate through public MAP contracts rather than importing device-specific behavior into core.
 
-## Deferred intentionally
+## Public extension boundary
 
-- M1: configuration loading, sessions, asynchronous bounded delivery, health, diagnostics, and failure isolation.
-- M2: durable sensory catalog, ring buffers, real sources, time-window queries, and retention leases.
-- M3: change detection, ROIs, local perception providers, VAD/transcription, and compute governor.
-- M4: correlation, expectations/state machines, manual “mark that,” and freeze-before-eviction policy.
-- M5+: replay UI, KGK, reasoning integration, Chatterbox Turbo output, ReSpeaker application, and public SDK.
+Plugin API v1 is frozen. Compatibility checks reject mismatched providers before lifecycle startup, and the default permission policy denies active network or shell capabilities without explicit grants. See [Plugin SDK](SDK.md) and [Security](SECURITY.md).
