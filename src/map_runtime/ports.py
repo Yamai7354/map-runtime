@@ -118,3 +118,17 @@ class SpeechSynthesisProvider(Protocol):
     manifest: PluginManifest
 
     async def synthesize(self, text: str, **settings: Any) -> MediaReference: ...
+
+
+class SmallVlmProvider(Protocol):
+    manifest: PluginManifest
+
+    async def observe(
+        self, evidence: Sequence[MediaReference], *, question: str
+    ) -> Sequence[Observation]: ...
+
+
+class SpeechTranscriptionProvider(Protocol):
+    manifest: PluginManifest
+
+    async def transcribe(self, audio: MediaReference) -> Sequence[Observation]: ...

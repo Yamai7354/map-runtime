@@ -15,6 +15,9 @@ Status against **MAP Runtime — Complete Revised Jira Plan for Codex**, verifie
   and session/day/size retention that preserves manually protected and pinned events.
 - **MAP-401 through MAP-407:** camera, microphone, terminal-tail, serial, USB-serial state, and screen
   providers. Every provider is read-only or local-write-only according to its declared capabilities.
+- **MAP-501 through MAP-508:** OpenCV motion/frame/brightness/ROI change metrics, ROI sampling policies,
+  ArUco and AprilTag-family marker tracking, a small-VLM observation contract, normalized compute
+  governor, preserved attention-debt queue, PCM16 voice-activity gating, and speech-transcription contract.
 
 ## Real-device evidence
 

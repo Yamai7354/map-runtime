@@ -12,7 +12,7 @@ dependencies = []
 
 [project.optional-dependencies]
 camera = [
-  "opencv-python>=4.10,<5",
+  "opencv-contrib-python>=4.10,<5",
 ]
 sensors = [
   "mss>=10,<11",
