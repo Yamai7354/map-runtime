@@ -1,0 +1,37 @@
+# Chatterbox Turbo Provider
+
+- Checkpoint: `ResembleAI/chatterbox-turbo`
+- Installed package verified: `chatterbox-tts==0.1.7`
+- Reference device: NVIDIA GeForce RTX 2080 Ti
+- Integration mode: optional direct Python adapter; no Docker or remote inference
+
+## Verified contract
+
+The installed `ChatterboxTurboTTS.generate` implementation actually consumes `text`, `audio_prompt_path`, `temperature`, `top_p`, `top_k`, `repetition_penalty`, and `norm_loudness`. MAP applies the profile's nonzero seed to Python, NumPy, and PyTorch immediately before the serialized generation call, matching the official Turbo demo.
+
+The implementation accepts but explicitly ignores `exaggeration`, `cfg_weight`, and `min_p`. MAP publishes that fact in its capability schema and rejects requests containing those settings. This prevents a caller from believing a control was applied when it was not.
+
+Supported contract tags for the first adapter are `[cough]`, `[laugh]`, `[chuckle]`, and `[sigh]`. MAP passes prepared text through unchanged and never inserts a tag.
+
+## Identity and expression boundary
+
+APE supplies an opaque voice-profile ID and optional `ExpressiveVoiceIntent`. The adapter resolves that ID locally to a reference clip, nonzero seed, and sampling defaults. MAP never receives an agent ID, character name, personality, feeling, belief, or relationship state.
+
+Turbo 0.1.7 has no verified numeric mapping for the frozen semantic intent dimensions. Active dimensions therefore produce explicit result warnings while prepared text and supported tags remain unchanged.
+
+## Real acceptance result
+
+The opt-in GPU test generated four local clips from the checkpoint's built-in reference: two with seed `41903` reset before each call and two without a reset. Identity stability is measured as cosine similarity between the model's own voice-encoder embeddings, with a predeclared pass threshold of `0.90`.
+
+- fixed-seed similarity: `0.999999999999797`
+- random-seed similarity: `0.8793353087608383`
+- fixed-seed duration: `2.68 s` on both runs
+- random-seed durations: `2.68 s` and `2.56 s`
+
+WAV hashes differed even for the fixed-seed pair, so byte identity is deliberately not the acceptance criterion. The retained local report is `sessions/chatterbox-turbo-acceptance-20260916/metrics.json`.
+
+Run the same check in an environment containing the pinned package:
+
+```powershell
+python examples/validate_chatterbox_turbo.py --output sessions/chatterbox-acceptance
+```

@@ -49,21 +49,20 @@ The result must include:
 
 The first concrete provider is the locally installed official `ResembleAI/chatterbox-turbo` checkpoint. Before implementation, VOICE-02 must verify the exact pinned local source/API rather than relying solely on this planning document.
 
-The integration brief identifies these provider-native controls for verification:
+Pinned source inspection completed against `chatterbox-tts==0.1.7`. The Turbo-specific controls are:
 
-- identity/sampling: `audio_prompt_path`, `seed_num`, `temperature`, `min_p`, `top_p`, and `repetition_penalty`;
-- dynamic expressiveness: `exaggeration`;
-- mixed identity/pacing tradeoff: `cfg_weight`;
+- identity/sampling: `audio_prompt_path`, adapter-level `seed_num`, `temperature`, `top_p`, `top_k`, `repetition_penalty`, and `norm_loudness`;
 - text-level paralinguistic syntax: `[cough]`, `[laugh]`, `[chuckle]`, and `[sigh]`.
+
+Turbo 0.1.7 accepts `exaggeration`, `cfg_weight`, and `min_p` in its Python signature only for compatibility, then explicitly warns that all three are ignored. MAP rejects those controls rather than silently pretending to apply them. `seed_num` is implemented at the adapter boundary by seeding Python, NumPy, and PyTorch immediately before the serialized generation call, matching the official Turbo demo.
 
 Initial mapping policy:
 
 1. APE maps each character to an opaque MAP voice-profile ID; it never asks MAP to select a character.
 2. The adapter resolves that profile to a reference clip, a nonzero seed, and tuned sampling defaults.
-3. Per-utterance intent may drive `exaggeration` after validation.
-4. Hold `cfg_weight` in the technical voice profile initially because it trades off identity fidelity and pacing. Do not vary it dynamically until listening tests demonstrate a safe mapping.
-5. APE prepares text pacing and chooses supported paralinguistic tags. MAP validates and renders them without inventing mannerisms.
-6. `top_p` remains disabled/default unless the pinned provider verification or measured quality work justifies changing it; prefer a documented `min_p` policy.
+3. APE prepares text pacing and chooses supported paralinguistic tags. MAP validates and renders them without inventing mannerisms.
+4. Semantic intent dimensions without a measured Turbo mapping produce explicit warnings and do not mutate sampling controls.
+5. Provider sampling overrides are range-checked; the seed and reference remain profile-controlled identity settings.
 
 The adapter is local-first, optional, and isolated from MAP Core. A missing model or GPU makes the provider offline/degraded without stopping observation, capture, or replay.
 

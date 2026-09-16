@@ -369,6 +369,171 @@ class KnowledgeRecord:
 
 
 @dataclass(frozen=True, slots=True)
+class VoiceProfileReference:
+    """Opaque reference selected by APE; it contains no agent identity."""
+
+    profile_id: str
+
+    def __post_init__(self) -> None:
+        if not self.profile_id:
+            raise ValueError("voice profile ID is required")
+
+
+@dataclass(frozen=True, slots=True)
+class ExpressiveVoiceIntent:
+    """Provider-independent vocal intent authored outside MAP."""
+
+    pace: float | None = None
+    energy: float | None = None
+    cadence: float | None = None
+    warmth: float | None = None
+    expressiveness: float | None = None
+    emphasis: float | None = None
+    pause_style: str | None = None
+
+    def __post_init__(self) -> None:
+        for name in ("pace", "energy", "cadence", "warmth", "expressiveness", "emphasis"):
+            value = getattr(self, name)
+            if value is not None and not -1.0 <= value <= 1.0:
+                raise ValueError(f"{name} must be between -1.0 and 1.0")
+
+    def active_dimensions(self) -> tuple[str, ...]:
+        return tuple(
+            name
+            for name in (
+                "pace", "energy", "cadence", "warmth", "expressiveness", "emphasis", "pause_style"
+            )
+            if getattr(self, name) is not None
+        )
+
+
+@dataclass(frozen=True, slots=True)
+class SpeechParameterSpec:
+    name: str
+    value_type: str
+    default: JsonValue
+    minimum: float | None = None
+    maximum: float | None = None
+    dynamic_override: bool = True
+    description: str = ""
+
+
+@dataclass(frozen=True, slots=True)
+class SpeechCapabilitySchema:
+    provider_id: str
+    provider_version: str
+    checkpoint_id: str
+    parameters: tuple[SpeechParameterSpec, ...]
+    supported_tags: tuple[str, ...] = ()
+    supported_formats: tuple[str, ...] = ("wav",)
+    supported_intent_dimensions: tuple[str, ...] = ()
+    max_text_length: int = 2_000
+    seed_policy: str = "unsupported"
+    unsupported_parameters: Mapping[str, str] = field(default_factory=dict)
+
+    def __post_init__(self) -> None:
+        if not self.provider_id or not self.provider_version or not self.checkpoint_id:
+            raise ValueError("speech provider identity is required")
+        if self.max_text_length < 1:
+            raise ValueError("max_text_length must be positive")
+        object.__setattr__(self, "unsupported_parameters", dict(self.unsupported_parameters))
+
+
+@dataclass(frozen=True, slots=True)
+class VoiceIdentityBundle:
+    provider_id: str
+    voice_profile_id: str
+    seed: int | None
+    sampling_settings: Mapping[str, JsonValue] = field(default_factory=dict)
+    provider_options: Mapping[str, JsonValue] = field(default_factory=dict)
+
+    def __post_init__(self) -> None:
+        if not self.provider_id or not self.voice_profile_id:
+            raise ValueError("voice bundle provider and profile are required")
+        object.__setattr__(self, "sampling_settings", dict(self.sampling_settings))
+        object.__setattr__(self, "provider_options", dict(self.provider_options))
+
+
+@dataclass(frozen=True, slots=True)
+class SpeechSynthesisRequest:
+    text: str
+    voice: VoiceProfileReference | None = None
+    intent: ExpressiveVoiceIntent | None = None
+    provider_parameters: Mapping[str, JsonValue] = field(default_factory=dict)
+    request_id: str = field(default_factory=lambda: f"speech_{uuid4().hex}")
+    session_id: str | None = None
+    correlation_id: str | None = None
+    evidence_refs: tuple[EvidenceReference, ...] = ()
+    metadata: Mapping[str, JsonValue] = field(default_factory=dict)
+    schema_version: int = 1
+
+    def __post_init__(self) -> None:
+        if not self.text.strip():
+            raise ValueError("speech text is required")
+        if not self.request_id:
+            raise ValueError("speech request ID is required")
+        object.__setattr__(self, "provider_parameters", dict(self.provider_parameters))
+        object.__setattr__(self, "evidence_refs", tuple(self.evidence_refs))
+        object.__setattr__(self, "metadata", dict(self.metadata))
+
+    def to_dict(self) -> dict[str, Any]:
+        return cast(dict[str, Any], _json_compatible(asdict(self)))
+
+    @classmethod
+    def from_dict(cls, data: Mapping[str, Any]) -> SpeechSynthesisRequest:
+        raw_voice = data.get("voice")
+        raw_intent = data.get("intent")
+        return cls(
+            text=str(data["text"]),
+            voice=(VoiceProfileReference(str(raw_voice["profile_id"])) if isinstance(raw_voice, Mapping) else None),
+            intent=(ExpressiveVoiceIntent(**dict(raw_intent)) if isinstance(raw_intent, Mapping) else None),
+            provider_parameters=data.get("provider_parameters", {}),
+            request_id=str(data["request_id"]),
+            session_id=data.get("session_id"),
+            correlation_id=data.get("correlation_id"),
+            metadata=data.get("metadata", {}),
+            schema_version=int(data.get("schema_version", 1)),
+        )
+
+
+@dataclass(frozen=True, slots=True)
+class ResolvedSpeechRequest:
+    request_id: str
+    text: str
+    provider_id: str
+    voice_identity: VoiceIdentityBundle
+    provider_parameters: Mapping[str, JsonValue]
+    prompt_reference_hash: str | None
+    warnings: tuple[str, ...] = ()
+    evidence_refs: tuple[EvidenceReference, ...] = ()
+
+    def __post_init__(self) -> None:
+        object.__setattr__(self, "provider_parameters", dict(self.provider_parameters))
+
+
+@dataclass(frozen=True, slots=True)
+class SynthesisResult:
+    request_id: str
+    media: MediaReference
+    provider_id: str
+    provider_version: str
+    checkpoint_id: str
+    resolved_parameters: Mapping[str, JsonValue]
+    seed: int | None
+    duration_seconds: float
+    audio_format: str
+    sample_rate_hz: int
+    prompt_reference_hash: str | None
+    warnings: tuple[str, ...] = ()
+    evidence_refs: tuple[EvidenceReference, ...] = ()
+
+    def __post_init__(self) -> None:
+        if self.duration_seconds < 0 or self.sample_rate_hz < 1:
+            raise ValueError("invalid synthesized audio metadata")
+        object.__setattr__(self, "resolved_parameters", dict(self.resolved_parameters))
+
+
+@dataclass(frozen=True, slots=True)
 class PluginManifest:
     name: str
     version: str

@@ -32,6 +32,11 @@ Status against **MAP Runtime — Complete Revised Jira Plan for Codex**, verifie
   uncertainty, missing streams, attention state, evidence and KGK results; real MAR adapter; and bounded
   evidence expansion by time window, ROI, or nearby sources. A real MAR 0.1 run consumed MAP context and
   returned a structured nearby-stream request without modifying MAR's dirty checkout.
+- **MAP-1001 through MAP-1203 / VOICE-01 through VOICE-03:** versioned speech request/result,
+  capability, expressive-intent, opaque profile, and resolved-identity contracts; deterministic CI
+  provider; optional direct Chatterbox Turbo adapter; local WAV storage; and public output-provider
+  seam. Turbo's ignored `exaggeration`, `cfg_weight`, and `min_p` controls are explicitly rejected.
+  MAP remains agent-unaware and reports semantic intent dimensions that lack a measured Turbo mapping.
 
 ## Real-device evidence
 
@@ -60,3 +65,13 @@ started while its port was absent remained offline instead of entering its retry
 sources now recover without restarting MAP, and the behavior has a deterministic regression test.
 
 Generated session evidence is intentionally ignored by Git under `sessions/`.
+
+## Chatterbox Turbo milestone
+
+The installed official `ResembleAI/chatterbox-turbo` checkpoint and `chatterbox-tts==0.1.7` package
+were exercised directly on the RTX 2080 Ti. MAP's adapter generated and stored a 3.44-second WAV using
+opaque profile `reference-default` and seed `41903`. A four-clip stability run measured the two fixed-seed
+outputs at `0.999999999999797` cosine similarity using Chatterbox's own voice encoder, above the declared
+`0.90` identity threshold; the two non-reset outputs measured `0.8793353087608383`. The fixed clips had
+equal 2.68-second durations but different file hashes, confirming why identity tolerance—not byte identity—
+is the correct gate. See [Chatterbox integration](integrations/chatterbox.md).

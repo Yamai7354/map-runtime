@@ -14,6 +14,9 @@ from map_runtime.contracts import (
     MediaReference,
     Observation,
     PluginManifest,
+    SpeechCapabilitySchema,
+    SpeechSynthesisRequest,
+    SynthesisResult,
     TimeRange,
 )
 
@@ -125,7 +128,11 @@ class OutputProvider(Protocol):
 class SpeechSynthesisProvider(Protocol):
     manifest: PluginManifest
 
-    async def synthesize(self, text: str, **settings: Any) -> MediaReference: ...
+    def capabilities(self) -> SpeechCapabilitySchema: ...
+
+    async def synthesize(self, request: SpeechSynthesisRequest) -> SynthesisResult: ...
+
+    async def health(self) -> ComponentHealth: ...
 
 
 class SmallVlmProvider(Protocol):

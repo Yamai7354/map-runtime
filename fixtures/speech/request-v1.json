@@ -1,0 +1,24 @@
+{
+  "text": "Hello [chuckle], this is a contract fixture.",
+  "voice": {
+    "profile_id": "opaque-profile-7"
+  },
+  "intent": {
+    "pace": -0.2,
+    "energy": null,
+    "cadence": null,
+    "warmth": 0.4,
+    "expressiveness": null,
+    "emphasis": null,
+    "pause_style": null
+  },
+  "provider_parameters": {
+    "temperature": 0.7
+  },
+  "request_id": "speech-fixture-1",
+  "session_id": "session-1",
+  "correlation_id": "correlation-1",
+  "evidence_refs": [],
+  "metadata": {},
+  "schema_version": 1
+}
