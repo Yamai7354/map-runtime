@@ -37,6 +37,9 @@ Status against **MAP Runtime — Complete Revised Jira Plan for Codex**, verifie
   provider; optional direct Chatterbox Turbo adapter; local WAV storage; and public output-provider
   seam. Turbo's ignored `exaggeration`, `cfg_weight`, and `min_p` controls are explicitly rejected.
   MAP remains agent-unaware and reports semantic intent dimensions that lack a measured Turbo mapping.
+- **MAP-1301 through MAP-1305:** complete six-stream ReSpeaker/XIAO configuration, reset and firmware-flash
+  state machines, ROI-based physical hardware observations, and an end-to-end retained-session processor
+  covering correlation, evidence preservation, SQLite, KGK promotion, MAR review/expansion, and replay.
 
 ## Real-device evidence
 
@@ -75,3 +78,12 @@ outputs at `0.999999999999797` cosine similarity using Chatterbox's own voice en
 `0.90` identity threshold; the two non-reset outputs measured `0.8793353087608383`. The fixed clips had
 equal 2.68-second durations but different file hashes, confirming why identity tolerance—not byte identity—
 is the correct gate. See [Chatterbox integration](integrations/chatterbox.md).
+
+## MAP-1305 end-to-end milestone
+
+**MAP-1305 passed** in session `session_45e0b91b74394affadb95a207abc4a9a`. A real XIAO USB
+unplug/replug occurred while camera, microphone, serial, USB, terminal, and screen sources were healthy.
+The session retained 554 source events across all six streams. MAP derived and pinned the reset episode,
+promoted it through real in-memory KGK, sent assembled context through real MAR, fulfilled MAR's evidence
+request with 23 events and 41 media records, and regenerated the 558-event replay. See the
+[ReSpeaker/XIAO reference guide](reference/respeaker-xiao.md).
