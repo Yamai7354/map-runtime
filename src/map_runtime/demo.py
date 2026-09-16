@@ -3,11 +3,13 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from time import monotonic_ns
 
 from map_runtime.contracts import (
+    ComponentHealth,
     ComponentRole,
+    ComponentStatus,
     EventEnvelope,
     PluginManifest,
     TimelinePoint,
@@ -28,9 +30,12 @@ class SyntheticSource:
     )
     stopped: bool = False
 
+    async def initialize(self, settings: dict[str, object]) -> None:
+        del settings
+
     async def start(self, publish: PublishEvent) -> None:
         event = EventEnvelope.new(
-            timestamp=TimelinePoint(datetime.now(timezone.utc), monotonic_ns()),
+            timestamp=TimelinePoint(datetime.now(UTC), monotonic_ns()),
             source=self.manifest.name,
             type="map.demo.observed",
             session_id=self.session_id,
@@ -40,6 +45,12 @@ class SyntheticSource:
 
     async def stop(self) -> None:
         self.stopped = True
+
+    async def health(self) -> ComponentHealth:
+        return ComponentHealth(ComponentStatus.HEALTHY)
+
+    async def dispose(self) -> None:
+        pass
 
 
 @dataclass(slots=True)

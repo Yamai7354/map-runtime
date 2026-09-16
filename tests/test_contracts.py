@@ -1,5 +1,5 @@
 import json
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import pytest
 
@@ -16,7 +16,7 @@ from map_runtime.contracts import (
 
 def test_event_envelope_preserves_canonical_fields() -> None:
     timestamp = TimelinePoint(
-        wall_time=datetime(2026, 9, 15, 12, 0, tzinfo=timezone.utc),
+        wall_time=datetime(2026, 9, 15, 12, 0, tzinfo=UTC),
         monotonic_ns=123,
     )
 
@@ -43,7 +43,7 @@ def test_confidence_rejects_values_outside_unit_interval(value: float) -> None:
 
 def test_timeline_requires_timezone_aware_wall_clock() -> None:
     with pytest.raises(ValueError, match="timezone-aware"):
-        TimelinePoint(datetime(2026, 9, 15), monotonic_ns=1)
+        TimelinePoint(datetime(2026, 9, 15), monotonic_ns=1)  # noqa: DTZ001
 
 
 def test_roi_must_fit_inside_normalized_frame() -> None:
@@ -53,11 +53,11 @@ def test_roi_must_fit_inside_normalized_frame() -> None:
 
 def test_event_with_nested_evidence_is_json_serializable() -> None:
     start = TimelinePoint(
-        wall_time=datetime(2026, 9, 15, 12, 0, tzinfo=timezone.utc),
+        wall_time=datetime(2026, 9, 15, 12, 0, tzinfo=UTC),
         monotonic_ns=100,
     )
     end = TimelinePoint(
-        wall_time=datetime(2026, 9, 15, 12, 0, 1, tzinfo=timezone.utc),
+        wall_time=datetime(2026, 9, 15, 12, 0, 1, tzinfo=UTC),
         monotonic_ns=200,
     )
     time_range = TimeRange(start, end)

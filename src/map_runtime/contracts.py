@@ -2,12 +2,12 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import asdict, dataclass, field
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from enum import Enum, StrEnum
-from typing import Any, Mapping
+from typing import Any, cast
 from uuid import uuid4
-
 
 JsonValue = None | bool | int | float | str | list["JsonValue"] | dict[str, "JsonValue"]
 
@@ -19,7 +19,7 @@ def _require_aware(value: datetime, field_name: str) -> None:
 
 def _json_compatible(value: Any) -> Any:
     if isinstance(value, datetime):
-        return value.astimezone(timezone.utc).isoformat()
+        return value.astimezone(UTC).isoformat()
     if isinstance(value, Enum):
         return value.value
     if isinstance(value, dict):
@@ -37,6 +37,10 @@ class ComponentRole(StrEnum):
     REASONING = "reasoning"
     CONSUMER = "consumer"
     MEDIA_STORE = "media_store"
+    EVENT_STORE = "event_store"
+    KNOWLEDGE = "knowledge"
+    OUTPUT = "output"
+    SPEECH_SYNTHESIS = "speech_synthesis"
 
 
 class ComponentStatus(StrEnum):
@@ -146,6 +150,17 @@ class EvidenceReference:
 
 
 @dataclass(frozen=True, slots=True)
+class ObservationReference:
+    observation_id: str
+    source_id: str
+    timestamp: TimelinePoint
+
+    def __post_init__(self) -> None:
+        if not self.observation_id or not self.source_id:
+            raise ValueError("observation_id and source_id are required")
+
+
+@dataclass(frozen=True, slots=True)
 class Observation:
     id: str
     session_id: str
@@ -164,23 +179,24 @@ class Observation:
 class EventEnvelope:
     """Universal normalized envelope transported by the MAP event bus."""
 
-    id: str
+    event_id: str
     timestamp: TimelinePoint
-    source: str
-    type: str
+    source_id: str
+    event_type: str
     confidence: Confidence
     payload: Mapping[str, JsonValue]
-    evidence: tuple[EvidenceReference, ...]
+    evidence_refs: tuple[EvidenceReference, ...]
     session_id: str
+    metadata: Mapping[str, JsonValue] = field(default_factory=dict)
     schema_version: int = 1
     correlation_id: str | None = None
     causation_id: str | None = None
 
     def __post_init__(self) -> None:
         for name, value in (
-            ("id", self.id),
-            ("source", self.source),
-            ("type", self.type),
+            ("event_id", self.event_id),
+            ("source_id", self.source_id),
+            ("event_type", self.event_type),
             ("session_id", self.session_id),
         ):
             if not value:
@@ -188,7 +204,26 @@ class EventEnvelope:
         if self.schema_version < 1:
             raise ValueError("schema_version must be positive")
         object.__setattr__(self, "payload", dict(self.payload))
-        object.__setattr__(self, "evidence", tuple(self.evidence))
+        object.__setattr__(self, "evidence_refs", tuple(self.evidence_refs))
+        object.__setattr__(self, "metadata", dict(self.metadata))
+
+    # Compatibility aliases for the original M0 vocabulary. New code should use
+    # the explicit envelope names above.
+    @property
+    def id(self) -> str:
+        return self.event_id
+
+    @property
+    def source(self) -> str:
+        return self.source_id
+
+    @property
+    def type(self) -> str:
+        return self.event_type
+
+    @property
+    def evidence(self) -> tuple[EvidenceReference, ...]:
+        return self.evidence_refs
 
     @classmethod
     def new(
@@ -201,18 +236,20 @@ class EventEnvelope:
         payload: Mapping[str, JsonValue] | None = None,
         confidence: float = 1.0,
         evidence: tuple[EvidenceReference, ...] = (),
+        metadata: Mapping[str, JsonValue] | None = None,
         correlation_id: str | None = None,
         causation_id: str | None = None,
-    ) -> "EventEnvelope":
+    ) -> EventEnvelope:
         return cls(
-            id=f"evt_{uuid4().hex}",
+            event_id=f"evt_{uuid4().hex}",
             timestamp=timestamp,
-            source=source,
-            type=type,
+            source_id=source,
+            event_type=type,
             confidence=Confidence(confidence),
             payload=payload or {},
-            evidence=evidence,
+            evidence_refs=evidence,
             session_id=session_id,
+            metadata=metadata or {},
             correlation_id=correlation_id,
             causation_id=causation_id,
         )
@@ -220,7 +257,64 @@ class EventEnvelope:
     def to_dict(self) -> dict[str, Any]:
         data = _json_compatible(asdict(self))
         data["confidence"] = self.confidence.value
-        return data
+        return cast(dict[str, Any], data)
+
+    @classmethod
+    def from_dict(cls, data: Mapping[str, Any]) -> EventEnvelope:
+        def point(raw: Mapping[str, Any]) -> TimelinePoint:
+            return TimelinePoint(
+                datetime.fromisoformat(str(raw["wall_time"])),
+                int(raw["monotonic_ns"]),
+                str(raw.get("clock_id", "map.host")),
+            )
+
+        def time_range(raw: Mapping[str, Any] | None) -> TimeRange | None:
+            return None if raw is None else TimeRange(point(raw["start"]), point(raw["end"]))
+
+        evidence: list[EvidenceReference] = []
+        for raw in data.get("evidence_refs", data.get("evidence", [])):
+            media_raw = raw.get("media")
+            media = None
+            if media_raw:
+                media = MediaReference(
+                    str(media_raw["uri"]),
+                    str(media_raw["media_type"]),
+                    time_range(media_raw.get("time_range")),
+                    media_raw.get("sha256"),
+                )
+            evidence.append(
+                EvidenceReference(
+                    str(raw["kind"]),
+                    str(raw["reference"]),
+                    time_range(raw.get("time_range")),
+                    media,
+                    raw.get("metadata", {}),
+                )
+            )
+        return cls(
+            event_id=str(data.get("event_id", data.get("id"))),
+            timestamp=point(data["timestamp"]),
+            source_id=str(data.get("source_id", data.get("source"))),
+            event_type=str(data.get("event_type", data.get("type"))),
+            payload=data.get("payload", {}),
+            confidence=Confidence(float(data["confidence"])),
+            evidence_refs=tuple(evidence),
+            session_id=str(data["session_id"]),
+            metadata=data.get("metadata", {}),
+            schema_version=int(data.get("schema_version", 1)),
+            correlation_id=data.get("correlation_id"),
+            causation_id=data.get("causation_id"),
+        )
+
+
+@dataclass(frozen=True, slots=True)
+class ComponentHealth:
+    status: ComponentStatus
+    message: str = ""
+    details: Mapping[str, JsonValue] = field(default_factory=dict)
+
+    def __post_init__(self) -> None:
+        object.__setattr__(self, "details", dict(self.details))
 
 
 @dataclass(frozen=True, slots=True)

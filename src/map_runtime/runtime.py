@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import Self
+
 from map_runtime.bus import InMemoryEventBus
 from map_runtime.plugins import PluginRegistry
 from map_runtime.ports import Consumer, Source, Subscription
@@ -29,24 +31,26 @@ class MapRuntime:
             raise RuntimeError("MAP Runtime is already started")
         for consumer in self._consumers:
             for event_type in consumer.event_types:
-                self._subscriptions.append(
-                    self.bus.subscribe(event_type, consumer.handle)
-                )
+                self._subscriptions.append(self.bus.subscribe(event_type, consumer.handle))
         self._started = True
         for source in self._sources:
+            await source.initialize({})
             await source.start(self.bus.publish)
 
     async def stop(self) -> None:
         if not self._started:
             return
         for source in reversed(self._sources):
-            await source.stop()
+            try:
+                await source.stop()
+            finally:
+                await source.dispose()
         for subscription in self._subscriptions:
             subscription.close()
         self._subscriptions.clear()
         self._started = False
 
-    async def __aenter__(self) -> "MapRuntime":
+    async def __aenter__(self) -> Self:
         await self.start()
         return self
 

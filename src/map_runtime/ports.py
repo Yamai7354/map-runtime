@@ -3,9 +3,10 @@
 from __future__ import annotations
 
 from collections.abc import Awaitable, Callable, Sequence
-from typing import Protocol
+from typing import Any, Protocol
 
 from map_runtime.contracts import (
+    ComponentHealth,
     Episode,
     EventEnvelope,
     MediaReference,
@@ -13,7 +14,6 @@ from map_runtime.contracts import (
     PluginManifest,
     TimeRange,
 )
-
 
 EventHandler = Callable[[EventEnvelope], Awaitable[None]]
 PublishEvent = Callable[[EventEnvelope], Awaitable[None]]
@@ -24,17 +24,37 @@ class Subscription(Protocol):
 
 
 class EventBus(Protocol):
-    def subscribe(self, event_type: str, handler: EventHandler) -> Subscription: ...
+    def subscribe(
+        self,
+        event_type: str,
+        handler: EventHandler,
+        *,
+        source_id: str | None = None,
+    ) -> Subscription: ...
 
     async def publish(self, event: EventEnvelope) -> None: ...
 
 
-class Source(Protocol):
+class PluginProvider(Protocol):
     manifest: PluginManifest
+
+    async def initialize(self, settings: dict[str, Any]) -> None: ...
 
     async def start(self, publish: PublishEvent) -> None: ...
 
+    async def health(self) -> ComponentHealth: ...
+
     async def stop(self) -> None: ...
+
+    async def dispose(self) -> None: ...
+
+
+class SourceProvider(PluginProvider, Protocol):
+    pass
+
+
+# Original name retained for downstream callers created against M0.
+Source = SourceProvider
 
 
 class PerceptionProvider(Protocol):
@@ -52,12 +72,14 @@ class AttentionProvider(Protocol):
 class MediaStore(Protocol):
     manifest: PluginManifest
 
-    async def put(self, content: bytes, *, media_type: str, time_range: TimeRange) -> MediaReference: ...
+    async def put(
+        self, content: bytes, *, media_type: str, time_range: TimeRange
+    ) -> MediaReference: ...
 
     async def read(self, reference: MediaReference) -> bytes: ...
 
 
-class MemoryProvider(Protocol):
+class KnowledgeProvider(Protocol):
     manifest: PluginManifest
 
     async def remember(self, episode: Episode) -> str: ...
@@ -76,3 +98,23 @@ class Consumer(Protocol):
     event_types: frozenset[str]
 
     async def handle(self, event: EventEnvelope) -> None: ...
+
+
+class EventStore(Protocol):
+    manifest: PluginManifest
+
+    async def append(self, event: EventEnvelope) -> None: ...
+
+    async def query(self, **filters: Any) -> Sequence[EventEnvelope]: ...
+
+
+class OutputProvider(Protocol):
+    manifest: PluginManifest
+
+    async def emit(self, payload: bytes, *, media_type: str) -> None: ...
+
+
+class SpeechSynthesisProvider(Protocol):
+    manifest: PluginManifest
+
+    async def synthesize(self, text: str, **settings: Any) -> MediaReference: ...

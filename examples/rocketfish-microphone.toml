@@ -1,0 +1,9 @@
+version = 1
+session_root = "../sessions"
+
+[[sources]]
+type = "microphone"
+device = 1
+sample_rate = 16000
+channels = 1
+chunk_seconds = 1.0

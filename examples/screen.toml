@@ -1,0 +1,7 @@
+version = 1
+session_root = "../sessions"
+
+[[sources]]
+type = "screen"
+monitor = 1
+capture_hz = 0.5

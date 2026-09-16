@@ -2,6 +2,7 @@
 
 from map_runtime.contracts import (
     Capability,
+    ComponentHealth,
     ComponentRole,
     ComponentStatus,
     Confidence,
@@ -10,6 +11,7 @@ from map_runtime.contracts import (
     EvidenceReference,
     MediaReference,
     Observation,
+    ObservationReference,
     PluginManifest,
     RegionOfInterest,
     TimelinePoint,
@@ -19,6 +21,7 @@ from map_runtime.runtime import MapRuntime
 
 __all__ = [
     "Capability",
+    "ComponentHealth",
     "ComponentRole",
     "ComponentStatus",
     "Confidence",
@@ -28,8 +31,9 @@ __all__ = [
     "MapRuntime",
     "MediaReference",
     "Observation",
+    "ObservationReference",
     "PluginManifest",
     "RegionOfInterest",
-    "TimelinePoint",
     "TimeRange",
+    "TimelinePoint",
 ]

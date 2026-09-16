@@ -1,13 +1,13 @@
 import asyncio
+from datetime import UTC, datetime
 
 import pytest
 
-from map_runtime.demo import RecordingConsumer, SyntheticSource
 from map_runtime.bus import InMemoryEventBus
 from map_runtime.contracts import EventEnvelope, TimelinePoint
+from map_runtime.demo import RecordingConsumer, SyntheticSource
 from map_runtime.plugins import DuplicatePluginError
 from map_runtime.runtime import MapRuntime
-from datetime import datetime, timezone
 
 
 def test_fake_source_reaches_fake_consumer() -> None:
@@ -50,9 +50,7 @@ def test_closed_wildcard_subscription_stops_delivery() -> None:
 
         subscription = bus.subscribe("*", record)
         event = EventEnvelope.new(
-            timestamp=TimelinePoint(
-                datetime(2026, 9, 15, tzinfo=timezone.utc), monotonic_ns=1
-            ),
+            timestamp=TimelinePoint(datetime(2026, 9, 15, tzinfo=UTC), monotonic_ns=1),
             source="test.source",
             type="test.event",
             session_id="session-1",

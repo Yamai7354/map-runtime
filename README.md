@@ -23,19 +23,22 @@ The first reference implementation will support ReSpeaker XVF3800/XIAO hardware 
 
 ## Current state
 
-M0 is implemented as a deliberately small vertical slice:
+The revised M0-M3 foundation and the M4 real-source providers are implemented:
 
-- core event, evidence, time, media, ROI, and plugin contracts;
-- an in-process event bus and plugin registry;
-- a runtime that connects sources to consumers;
-- a synthetic source and recording consumer proving end-to-end flow;
-- tests and a runnable demo.
+- canonical event/evidence/provider contracts, lifecycle discovery, and health;
+- source-filtered failure-isolated event transport, sessions, TOML configuration, and live health CLI;
+- canonical clock, bounded/pinnable buffers, manual evidence windows, and filesystem media storage;
+- a queryable SQLite operational event ledger with preservation-aware retention;
+- real OpenCV camera, sounddevice microphone, serial, USB-serial device, terminal-tail, and screen sources.
 
-M1 and M2 are fully ticketed, but not claimed as implemented. See [M0-M2 implementation tickets](docs/tickets/M0-M2.md).
+The real Rocketfish camera milestone passes. Camera, microphone, COM5 serial, XIAO USB presence,
+and screen capture have each run successfully on the reference machine. MAP-408 remains open because
+the first synchronized reset window did not contain a USB disconnect/reconnect or boot sequence. See
+[implementation status](docs/STATUS.md).
 
 The agreed APE/MAP ownership boundary and planned Chatterbox Turbo adapter are documented in [APE integration](docs/integrations/ape.md) and [voice integration tickets](docs/tickets/VOICE.md).
 
-## Run the M0 demo
+## Run MAP
 
 Requires Python 3.12 and `uv`.
 
@@ -44,7 +47,17 @@ uv run map-runtime demo
 uv run pytest
 ```
 
-The demo emits one normalized synthetic event and prints the event as JSON after a consumer receives it.
+Install optional real-source dependencies and run the hardware paths:
+
+```powershell
+uv sync --all-extras
+uv run map-runtime camera-smoke --device-index 0
+uv run map-runtime run examples/rocketfish.toml --seconds 30
+uv run map-runtime run examples/rocketfish-microphone.toml --seconds 5
+uv run map-runtime run examples/screen.toml --seconds 5
+```
+
+The demo remains as a narrow contract check; live acceptance uses configured real devices.
 The repository-local, ignored `uv` cache keeps package extraction on the same drive as this Windows checkout.
 
 ## Repository guide
