@@ -28,6 +28,10 @@ Status against **MAP Runtime — Complete Revised Jira Plan for Codex**, verifie
   explicit event-to-knowledge conversion, raw-exhaust denial policy, complete MAP event/evidence/model
   provenance, and custom-provider replaceability. A real in-memory KGK v1.0 probe promoted and retrieved
   `XIAO --device_reset--> recovered` without writing a database or modifying the KGK checkout.
+- **MAP-901 through MAP-904:** reasoning-consumer boundary, multimodal context assembly with health,
+  uncertainty, missing streams, attention state, evidence and KGK results; real MAR adapter; and bounded
+  evidence expansion by time window, ROI, or nearby sources. A real MAR 0.1 run consumed MAP context and
+  returned a structured nearby-stream request without modifying MAR's dirty checkout.
 
 ## Real-device evidence
 

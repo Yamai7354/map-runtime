@@ -95,6 +95,12 @@ class ReasoningProvider(Protocol):
     async def review(self, episode: Episode) -> EventEnvelope: ...
 
 
+class ReasoningConsumer(Protocol):
+    manifest: PluginManifest
+
+    async def reason(self, context: Any) -> Any: ...
+
+
 class Consumer(Protocol):
     manifest: PluginManifest
     event_types: frozenset[str]
