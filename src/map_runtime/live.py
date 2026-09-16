@@ -5,6 +5,11 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any, Self
 
+from map_runtime.audio_perception import (
+    AudioPerceptionPipeline,
+    FasterWhisperTranscriptionProvider,
+    SileroVoiceActivityDetector,
+)
 from map_runtime.bus import InMemoryEventBus
 from map_runtime.camera import OpenCVCameraSource
 from map_runtime.clock import RuntimeClock
@@ -29,11 +34,14 @@ class LiveRuntime:
         self.media_store = FilesystemMediaStore(self.sessions.session_dir / "media")
         self.event_store = SQLiteEventStore(self.sessions.session_dir / "events.sqlite3")
         self.sources: list[tuple[SourceProvider, dict[str, Any]]] = []
+        self.audio_perception: AudioPerceptionPipeline | None = None
+        self._audio_subscription: Any = None
         self.health: dict[str, ComponentHealth] = {
             "Event Bus": ComponentHealth(ComponentStatus.HEALTHY)
         }
         self._subscription = self.bus.subscribe("*", self.event_store.append)
         self._build_sources(manifest.session_id)
+        self._build_audio_perception(manifest.session_id)
 
     def _build_sources(self, session_id: str) -> None:
         for index, settings in enumerate(self.config.sources):
@@ -71,8 +79,73 @@ class LiveRuntime:
                     ComponentStatus.OFFLINE, "provider is not installed"
                 )
 
+    def _build_audio_perception(self, session_id: str) -> None:
+        settings = self.config.plugins.get("audio_input", {})
+        if not bool(settings.get("enabled", False)):
+            return
+        configured_path = Path(
+            str(settings.get("vad_model_path", "../models/speech/silero_vad.onnx"))
+        ).expanduser()
+        model_path = (
+            configured_path
+            if configured_path.is_absolute()
+            else (self.config.config_dir / configured_path).resolve()
+        )
+        vad = SileroVoiceActivityDetector(
+            model_path,
+            threshold=float(settings.get("vad_threshold", 0.5)),
+            min_speech_ms=int(settings.get("vad_min_speech_ms", 120)),
+            min_silence_ms=int(settings.get("vad_min_silence_ms", 450)),
+            max_speech_seconds=float(settings.get("max_speech_seconds", 12.0)),
+        )
+        transcription = FasterWhisperTranscriptionProvider(
+            session_id,
+            self.clock,
+            self.media_store,
+            model_name=str(settings.get("transcription_model", "large-v3-turbo")),
+            device=str(settings.get("transcription_device", "cuda")),
+            device_index=int(settings.get("transcription_device_index", 0)),
+            compute_type=str(settings.get("transcription_compute_type", "float16")),
+            language=(
+                str(settings["transcription_language"])
+                if settings.get("transcription_language")
+                else None
+            ),
+            cuda_device_order=str(settings.get("cuda_device_order", "PCI_BUS_ID")),
+            cuda_visible_devices=(
+                str(settings["cuda_visible_devices"])
+                if settings.get("cuda_visible_devices")
+                else None
+            ),
+        )
+        self.audio_perception = AudioPerceptionPipeline(
+            session_id,
+            self.clock,
+            self.media_store,
+            vad,
+            transcription,
+            pre_roll_chunks=int(settings.get("pre_roll_chunks", 2)),
+        )
+
     async def start(self) -> None:
         await self._publish_health("Event Bus", self.health["Event Bus"])
+        if self.audio_perception is not None:
+            name = self.audio_perception.manifest.name
+            settings = self.config.plugins.get("audio_input", {})
+            try:
+                await self.audio_perception.initialize(
+                    warmup_transcription=bool(settings.get("warmup_transcription", True))
+                )
+                await self.audio_perception.start(self.bus.publish)
+                self._audio_subscription = self.bus.subscribe(
+                    "map.microphone.chunk", self.audio_perception.handle
+                )
+                self.health[name] = await self.audio_perception.health()
+            except Exception as exc:  # noqa: BLE001 - isolate optional perception failure
+                self.health[name] = ComponentHealth(
+                    ComponentStatus.OFFLINE, f"{type(exc).__name__}: {exc}"
+                )
+            await self._publish_health(name, self.health[name])
         for source, settings in self.sources:
             name = source.manifest.name
             try:
@@ -91,6 +164,13 @@ class LiveRuntime:
             name = source.manifest.name
             previous = self.health.get(name)
             current = await source.health()
+            self.health[name] = current
+            if previous != current:
+                await self._publish_health(name, current)
+        if self.audio_perception is not None:
+            name = self.audio_perception.manifest.name
+            previous = self.health.get(name)
+            current = await self.audio_perception.health()
             self.health[name] = current
             if previous != current:
                 await self._publish_health(name, current)
@@ -120,6 +200,11 @@ class LiveRuntime:
                 await source.stop()
             finally:
                 await source.dispose()
+        if self._audio_subscription is not None:
+            self._audio_subscription.close()
+            self._audio_subscription = None
+        if self.audio_perception is not None:
+            await self.audio_perception.stop()
         self._subscription.close()
         self.event_store.close()
         if self.sessions.current is not None:

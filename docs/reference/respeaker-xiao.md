@@ -3,13 +3,32 @@
 The reference composition is configured in `examples/respeaker-xiao.toml` and joins these real local streams on one session clock:
 
 - Rocketfish camera at index `0`;
-- Rocketfish microphone at input device `1`, 16 kHz mono;
+- Rocketfish microphone at input device `1`, 16 kHz mono for the current Windows capture checkpoint;
 - XIAO serial on `COM5`, 115200 baud;
 - USB serial identity VID `0x303A`, PID `0x1001`;
 - a read-only terminal/log tail;
 - local primary-monitor screen capture.
 
 The serial and USB providers reconnect without restarting MAP. Sources remain isolated: loss of one provider changes its health without stopping the remaining capture paths.
+
+## Shared speech perception
+
+The Voice Lab trial stack is now represented directly in MAP:
+
+1. PCM16 microphone chunks enter the local MediaStore.
+2. Silero VAD runs on CPU and publishes shared start/end events.
+3. The completed utterance is retained as one evidence object.
+4. faster-whisper `large-v3-turbo` transcribes it on the RTX 3060.
+5. `map.speech.transcript` retains the text, segment timing, confidence metrics, model identity,
+   compute route, and source-audio evidence.
+
+The VAD path remains live if Whisper is busy. A CUDA runtime error degrades only transcription and
+causes an explicit CPU/int8 retry. The three APE agents should subscribe to MAP's speech events instead
+of loading three copies of Silero.
+
+The current generic source still captures the enumerated Windows microphone. Migrating the XIAO's
+Wi-Fi audio WebSocket transport and playback transport from Voice Lab is a separate hardware-adapter
+step; MAP does not claim that transport has moved merely because the model stack has.
 
 ## State machines
 

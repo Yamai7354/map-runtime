@@ -2,7 +2,8 @@
 
 - Checkpoint: `ResembleAI/chatterbox-turbo`
 - Installed package verified: `chatterbox-tts==0.1.7`
-- Reference device: NVIDIA GeForce RTX 2080 Ti
+- Current audio-stack device: NVIDIA GeForce RTX 3060 (`CUDA_DEVICE_ORDER=PCI_BUS_ID`, index `0`)
+- Historical identity-stability acceptance device: NVIDIA GeForce RTX 2080 Ti
 - Integration mode: optional direct Python adapter; no Docker or remote inference
 
 ## Verified contract
@@ -35,3 +36,7 @@ Run the same check in an environment containing the pinned package:
 ```powershell
 python examples/validate_chatterbox_turbo.py --output sessions/chatterbox-acceptance
 ```
+
+On Windows, MAP resolves Torch and Torchaudio from the CUDA 12.4 PyTorch index. The voice extra also
+pins Setuptools below 81 because `resemble-perth==1.0.1` still imports `pkg_resources`. Without these
+constraints, an ordinary sync can silently install CPU-only Torch or make the watermarker unavailable.

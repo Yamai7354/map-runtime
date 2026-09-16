@@ -7,7 +7,7 @@ name = "map-runtime"
 version = "0.1.0"
 description = "Modular Attention and Perception Runtime"
 readme = "README.md"
-requires-python = ">=3.12"
+requires-python = ">=3.12,<3.14"
 dependencies = []
 
 [project.optional-dependencies]
@@ -19,8 +19,17 @@ sensors = [
   "pyserial>=3.5,<4",
   "sounddevice>=0.5,<1",
 ]
+speech-input = [
+  "faster-whisper>=1.1,<2",
+  "numpy>=1.26,<2; python_version < '3.13'",
+  "numpy>=2,<3; python_version >= '3.13'",
+  "sherpa-onnx>=1.10.28,<2",
+]
 voice = [
   "chatterbox-tts==0.1.7",
+  "setuptools>=75,<81",
+  "torch==2.6.0; sys_platform == 'win32'",
+  "torchaudio==2.6.0; sys_platform == 'win32'",
 ]
 
 [project.scripts]
@@ -37,6 +46,18 @@ dev = [
 [tool.hatch.build.targets.wheel]
 packages = ["src/map_runtime"]
 include = ["src/map_runtime/py.typed"]
+
+[tool.uv.sources]
+torch = { index = "pytorch-cu124", marker = "sys_platform == 'win32'" }
+torchaudio = { index = "pytorch-cu124", marker = "sys_platform == 'win32'" }
+
+[tool.uv]
+cache-dir = ".uv-cache"
+
+[[tool.uv.index]]
+name = "pytorch-cu124"
+url = "https://download.pytorch.org/whl/cu124"
+explicit = true
 
 [tool.pytest.ini_options]
 addopts = "-q"

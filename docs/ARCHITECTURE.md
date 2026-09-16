@@ -27,7 +27,8 @@ Every arrow is a contract boundary. Components exchange immutable values, events
 3. **Provenance survives derivation.** Observations and events can point back to the exact evidence windows used to produce them.
 4. **Local-first by default.** Capture, buffering, cheap change detection, and storage work offline. Sending media or derived content over a network is an explicit capability.
 5. **Memory is optional.** The runtime works with no durable memory provider. KGK can implement `MemoryProvider`; it is not imported by core.
-6. **Models are replaceable reviewers.** Cheap CV and deterministic parsers run continuously. A small VLM observes selectively. A large VLM reviews event windows on demand.
+6. **Models are replaceable reviewers.** Cheap CV and deterministic parsers may run continuously.
+   VLM inference is optional and selective; MAP does not currently prescribe a default VLM.
 7. **Permissions are scoped.** Plugins declare requested capabilities. Initial terminal, serial, USB, screen, camera, and microphone sources observe only. Shell execution is a separate capability and is outside M0-M2.
 8. **Failure is visible and contained.** M1 adds health states (`healthy`, `degraded`, `offline`, `busy`), structured diagnostics, and per-plugin failure isolation.
 9. **Retention is policy, not meaning.** Ring-buffer eviction never silently promotes an interpretation to truth. Later freeze-before-eviction and manual “mark that” flows preserve evidence windows with explicit provenance.
@@ -62,7 +63,22 @@ For Chatterbox Turbo, APE owns whether supported paralinguistic tags such as `[s
 
 The XVF3800 performs microphone-array processing such as AEC, AGC, direction of arrival, VAD, beamforming, noise suppression, and de-reverberation. The XIAO ESP32-S3 supplies programmable device logic and connectivity. MAP observes and correlates the resulting audio, device, serial, USB, camera, screen, and terminal evidence; it does not pretend the hardware front end performs speech understanding.
 
-The existing verified Voice Lab distinction must remain intact when the reference adapter is built: Conference monitoring/playback and the ASR auto-beam are different routes. M8 will integrate through public MAP contracts rather than importing device-specific behavior into core.
+The verified Voice Lab distinction remains intact: Conference monitoring/playback and the ASR
+auto-beam are different routes. Incoming 16 kHz mono ASR audio is processed by Silero on CPU.
+MAP publishes `map.speech.started` and `map.speech.ended` as the shared speaking-state authority,
+then publishes `map.speech.transcript` after faster-whisper completes. Agents subscribe to these
+events; they do not run independent VAD instances.
+
+The reference inference placement is:
+
+- Silero VAD on CPU through `sherpa-onnx`;
+- faster-whisper `large-v3-turbo` on the RTX 3060 with explicit CUDA ordering and CPU/int8 recovery;
+- Chatterbox Turbo on the RTX 3060;
+- the existing large reasoning model remains isolated on the RTX 2080 Ti.
+
+Vision capture and vision inference remain separate decisions. Camera buffering can run continuously
+without keeping a VLM loaded; a future VLM provider can inspect selected frames or retained event
+windows through the existing `SmallVlmProvider` contract.
 
 ## Public extension boundary
 

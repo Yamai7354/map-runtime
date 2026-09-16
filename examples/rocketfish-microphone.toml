@@ -6,4 +6,22 @@ type = "microphone"
 device = 1
 sample_rate = 16000
 channels = 1
-chunk_seconds = 1.0
+chunk_seconds = 0.25
+
+[plugins.audio_input]
+enabled = true
+vad_model_path = "../models/speech/silero_vad.onnx"
+vad_threshold = 0.5
+vad_min_speech_ms = 120
+vad_min_silence_ms = 450
+max_speech_seconds = 12
+pre_roll_chunks = 2
+transcription_model = "large-v3-turbo"
+transcription_device = "cuda"
+transcription_device_index = 0
+transcription_compute_type = "float16"
+transcription_language = "en"
+cuda_device_order = "PCI_BUS_ID"
+# For stable machine-local routing, copy this file outside source control and set:
+# cuda_visible_devices = "GPU-<RTX-3060-UUID>"
+warmup_transcription = true

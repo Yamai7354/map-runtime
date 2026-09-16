@@ -13,11 +13,22 @@ uv run map-runtime demo
 Install only the hardware capabilities you need:
 
 ```powershell
-uv sync --extra camera --extra sensors
-uv sync --extra voice
+uv sync --extra camera --extra sensors --extra speech-input --extra voice
 ```
 
-The voice extra is intentionally separate because Chatterbox Turbo brings a pinned GPU/PyTorch stack.
+The voice extra uses the CUDA 12.4 PyTorch index on Windows so Chatterbox cannot silently install a
+CPU-only Torch wheel. The speech-input extra installs CPU Silero and faster-whisper.
+
+Copy the already-approved Silero checkpoint into MAP's ignored local model directory:
+
+```powershell
+New-Item -ItemType Directory -Force models\speech
+Copy-Item E:\ai\respeaker-voice-lab\models\speaker\silero_vad.onnx models\speech\silero_vad.onnx
+```
+
+`examples/rocketfish-microphone.toml` enables the shared audio pipeline. On the reference machine,
+`CUDA_DEVICE_ORDER=PCI_BUS_ID` makes CUDA index `0` the RTX 3060. For the strongest routing guarantee,
+use a machine-local config and set `cuda_visible_devices` to that GPU's NVML UUID.
 
 ## Real sources
 
@@ -37,6 +48,13 @@ Every run creates `sessions/<session-id>/session.json`, `events.sqlite3`, and lo
 
 ```powershell
 uv run map-runtime replay sessions/<session-id>
+```
+
+The audio route emits `map.speech.started`, `map.speech.ended`, and `map.speech.transcript` for any
+number of agent consumers. Validate the real models against a 16 kHz mono PCM16 WAV with:
+
+```powershell
+uv run python examples/validate_audio_input.py path\to\speech-16k.wav
 ```
 
 ## Storage model

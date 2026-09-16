@@ -6,6 +6,7 @@ import asyncio
 import hashlib
 import importlib
 import io
+import os
 import random
 import re
 import wave
@@ -113,6 +114,8 @@ class ChatterboxTurboProvider:
         *,
         default_profile_id: str,
         device: str = "cuda",
+        cuda_device_order: str = "PCI_BUS_ID",
+        cuda_visible_devices: str | None = None,
         timeout_seconds: float = 120.0,
         model_factory: Callable[[str], Any] | None = None,
         clock: RuntimeClock | None = None,
@@ -123,6 +126,8 @@ class ChatterboxTurboProvider:
         self.profiles = dict(profiles)
         self.default_profile_id = default_profile_id
         self.device = device
+        self.cuda_device_order = cuda_device_order
+        self.cuda_visible_devices = cuda_visible_devices
         self.timeout_seconds = timeout_seconds
         self._model_factory = model_factory
         self._clock = clock or RuntimeClock()
@@ -145,10 +150,20 @@ class ChatterboxTurboProvider:
                 f"model load failed: {type(exc).__name__}: {exc}",
             )
             raise
+        details: dict[str, JsonValue] = {
+            "device": self.device,
+            "checkpoint": CHECKPOINT_ID,
+            "version": self._version,
+        }
+        if self.device.startswith("cuda"):
+            torch = importlib.import_module("torch")
+            if torch.cuda.is_available():
+                details["cuda_device_name"] = str(torch.cuda.get_device_name(torch.cuda.current_device()))
+                details["cuda_visible_devices"] = os.environ.get("CUDA_VISIBLE_DEVICES")
         self._health = ComponentHealth(
             ComponentStatus.HEALTHY,
             "ready",
-            {"device": self.device, "checkpoint": CHECKPOINT_ID, "version": self._version},
+            details,
         )
 
     async def start(self, publish: PublishEvent | None = None) -> None:
@@ -283,6 +298,10 @@ class ChatterboxTurboProvider:
     def _load_model(self) -> None:
         if self._model is not None:
             return
+        if self.device.startswith("cuda"):
+            os.environ["CUDA_DEVICE_ORDER"] = self.cuda_device_order
+            if self.cuda_visible_devices:
+                os.environ["CUDA_VISIBLE_DEVICES"] = self.cuda_visible_devices
         if self._model_factory is not None:
             self._model = self._model_factory(self.device)
             return

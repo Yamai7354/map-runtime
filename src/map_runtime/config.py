@@ -16,6 +16,7 @@ class ConfigurationError(ValueError):
 class RuntimeConfig:
     version: int
     session_root: Path
+    config_dir: Path
     sources: tuple[dict[str, Any], ...] = ()
     plugins: dict[str, dict[str, Any]] = field(default_factory=dict)
     buffers: dict[str, Any] = field(default_factory=dict)
@@ -44,6 +45,7 @@ class RuntimeConfig:
         return cls(
             version=version,
             session_root=(path.parent / raw_root).resolve(),
+            config_dir=path.parent.resolve(),
             sources=tuple(dict(item) for item in raw_sources),
             plugins=dict(data.get("plugins", {})),
             buffers=dict(data.get("buffers", {})),

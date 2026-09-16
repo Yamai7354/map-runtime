@@ -17,7 +17,8 @@ Status against **MAP Runtime — Complete Revised Jira Plan for Codex**, verifie
   providers. Every provider is read-only or local-write-only according to its declared capabilities.
 - **MAP-501 through MAP-508:** OpenCV motion/frame/brightness/ROI change metrics, ROI sampling policies,
   ArUco and AprilTag-family marker tracking, a small-VLM observation contract, normalized compute
-  governor, preserved attention-debt queue, PCM16 voice-activity gating, and speech-transcription contract.
+  governor, preserved attention-debt queue, a real CPU Silero VAD provider, shared speech-state events,
+  and a real faster-whisper `large-v3-turbo` transcription provider on the RTX 3060.
 - **MAP-601 through MAP-605:** ordered temporal correlation, immutable observation references,
   weighted confidence contributions, expectation/state-machine divergence, and event-triggered
   pre/post evidence preservation. Derived interpretations are explicitly labeled and never replace observations.
@@ -78,12 +79,29 @@ Generated session evidence is intentionally ignored by Git under `sessions/`.
 ## Chatterbox Turbo milestone
 
 The installed official `ResembleAI/chatterbox-turbo` checkpoint and `chatterbox-tts==0.1.7` package
-were exercised directly on the RTX 2080 Ti. MAP's adapter generated and stored a 3.44-second WAV using
+were originally exercised directly on the RTX 2080 Ti. MAP's adapter generated and stored a 3.44-second WAV using
 opaque profile `reference-default` and seed `41903`. A four-clip stability run measured the two fixed-seed
 outputs at `0.999999999999797` cosine similarity using Chatterbox's own voice encoder, above the declared
 `0.90` identity threshold; the two non-reset outputs measured `0.8793353087608383`. The fixed clips had
 equal 2.68-second durations but different file hashes, confirming why identity tolerance—not byte identity—
 is the correct gate. See [Chatterbox integration](integrations/chatterbox.md).
+
+The consolidated audio route now uses CUDA PCI-bus ordering so device index `0` is the RTX 3060.
+MAP's lock selects the CUDA 12.4 Torch wheels on Windows and pins Setuptools below 81 for the current
+`resemble-perth` import contract. A fresh direct-provider smoke generated a 2.00-second WAV with seed
+`41903` after the combined Silero/Whisper/Chatterbox environment was installed.
+
+## Incoming speech milestone
+
+- The copied Voice Lab Silero checkpoint loaded through `sherpa-onnx` and reported CPU execution.
+- A live five-second Rocketfish microphone run kept the shared audio perception provider healthy and
+  stored 0.25-second evidence chunks without blocking capture.
+- A generated speech fixture produced Silero `started` and `ended` transitions.
+- faster-whisper `large-v3-turbo` transcribed `MAP Audio Routing is ready.` exactly.
+- The first Windows run exposed missing CUDA DLL discovery and exercised CPU/int8 recovery. After MAP
+  added its Torch DLL directory before CTranslate2 initialization, the same test completed on
+  `cuda:0`/FP16 without fallback.
+- VLM selection is intentionally deferred; continuous camera capture does not require continuous VLM inference.
 
 ## MAP-1305 end-to-end milestone
 

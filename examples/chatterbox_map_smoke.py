@@ -19,6 +19,7 @@ async def run(output: Path, text: str) -> None:
         default_profile_id=profile.profile_id,
     )
     await provider.initialize()
+    print(dict((await provider.health()).details))
     result = await provider.synthesize(
         SpeechSynthesisRequest(
             text=text,
