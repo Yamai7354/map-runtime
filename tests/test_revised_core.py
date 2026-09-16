@@ -8,7 +8,14 @@ from map_runtime.buffers import BufferItem, RingBuffer, TextEntry, TextStreamBuf
 from map_runtime.bus import InMemoryEventBus
 from map_runtime.clock import RuntimeClock
 from map_runtime.config import ConfigurationError, RuntimeConfig
-from map_runtime.contracts import EventEnvelope, TimelinePoint, TimeRange
+from map_runtime.contracts import (
+    ComponentHealth,
+    ComponentStatus,
+    EventEnvelope,
+    TimelinePoint,
+    TimeRange,
+)
+from map_runtime.device_sources import SerialSource
 from map_runtime.event_store import SQLiteEventStore
 from map_runtime.media_store import FilesystemMediaStore
 from map_runtime.preservation import EvidenceWindowManager
@@ -171,3 +178,43 @@ def test_sqlite_event_store_queries_and_preserved_retention(tmp_path) -> None:
 def test_runtime_clock_uses_one_declared_clock_id() -> None:
     clock = RuntimeClock("session-clock")
     assert clock.now().clock_id == clock.now().clock_id == "session-clock"
+
+
+def test_serial_source_recovers_when_port_is_missing_at_startup(tmp_path) -> None:
+    del tmp_path
+
+    class FakePort:
+        def readline(self) -> bytes:
+            return b""
+
+        def close(self) -> None:
+            pass
+
+    class RetrySerialSource(SerialSource):
+        attempts = 0
+
+        def _open(self) -> None:
+            self.attempts += 1
+            if self.attempts == 1:
+                raise OSError("missing")
+            self._serial = FakePort()
+            self._status = ComponentHealth(ComponentStatus.HEALTHY, "recovered")
+
+    async def scenario() -> None:
+        source = RetrySerialSource("session", RuntimeClock("clock"), "COM5", reconnect_seconds=0.01)
+        events: list[EventEnvelope] = []
+
+        async def publish(event: EventEnvelope) -> None:
+            events.append(event)
+
+        await source.initialize({})
+        await source.start(publish)
+        for _ in range(20):
+            if events:
+                break
+            await asyncio.sleep(0.01)
+        assert events[0].event_type == "map.serial.reconnected"
+        assert (await source.health()).status == ComponentStatus.HEALTHY
+        await source.stop()
+
+    asyncio.run(scenario())

@@ -32,9 +32,8 @@ The revised M0-M3 foundation and the M4 real-source providers are implemented:
 - real OpenCV camera, sounddevice microphone, serial, USB-serial device, terminal-tail, and screen sources.
 
 The real Rocketfish camera milestone passes. Camera, microphone, COM5 serial, XIAO USB presence,
-and screen capture have each run successfully on the reference machine. MAP-408 remains open because
-the first synchronized reset window did not contain a USB disconnect/reconnect or boot sequence. See
-[implementation status](docs/STATUS.md).
+and screen capture have each run successfully on the reference machine. MAP-408 passed with synchronized
+camera evidence, USB/serial loss and return, and live firmware recovery output. See [implementation status](docs/STATUS.md).
 
 The agreed APE/MAP ownership boundary and planned Chatterbox Turbo adapter are documented in [APE integration](docs/integrations/ape.md) and [voice integration tickets](docs/tickets/VOICE.md).
 

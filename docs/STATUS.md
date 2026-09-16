@@ -26,12 +26,20 @@ Status against **MAP Runtime — Complete Revised Jira Plan for Codex**, verifie
   received live firmware status lines at 115200 baud.
 - USB monitoring reported one matching present device, and local screen capture wrote a 1920x1080 frame.
 
-## Current gate
+## MAP-408 milestone
 
-**MAP-408 is not complete.** Session `session_99d9dc885469421e894edf9da3a023be` recorded 28 camera
-frames, six COM5 status messages, and the initial USB-connected state on one canonical clock. It did not
-record a USB disconnect/reconnect, re-enumeration, or serial boot sequence. The reset checkpoint must be
-rerun interactively with one physical XIAO RESET press during the observation window. Do not proceed into
-M5 until that physical-causality gate succeeds or the plan is explicitly changed.
+**MAP-408 passed** in session `session_1473eb9d2d454a9eb635f28afced6ad9` using a physical USB
+unplug/replug, which the revised plan permits as a simple real physical action. The session recorded 41
+camera frames and the following device sequence on one canonical clock:
+
+1. serial disconnect at `08:12:38.032Z`;
+2. USB disconnect at `08:12:38.195Z`;
+3. serial reconnect at `08:12:45.729Z`;
+4. USB return at `08:12:45.830Z`;
+5. live firmware recovery output at `08:12:48.828Z`.
+
+The first reconnect attempt also exposed and fixed an MAP-405 lifecycle defect: a serial provider that
+started while its port was absent remained offline instead of entering its retry loop. Initial-unavailable
+sources now recover without restarting MAP, and the behavior has a deterministic regression test.
 
 Generated session evidence is intentionally ignored by Git under `sessions/`.

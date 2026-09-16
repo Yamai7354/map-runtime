@@ -56,13 +56,32 @@ class SerialSource:
         )
 
     async def start(self, publish: PublishEvent) -> None:
-        self._open()
+        try:
+            self._open()
+        except Exception as exc:  # noqa: BLE001 - provider starts offline and retries
+            self._serial = None
+            self._status = ComponentHealth(ComponentStatus.OFFLINE, f"{type(exc).__name__}: {exc}")
 
         async def run() -> None:
             import serial
 
             while True:
                 try:
+                    if self._serial is None:
+                        try:
+                            self._open()
+                            await publish(
+                                EventEnvelope.new(
+                                    timestamp=self.clock.now(),
+                                    source=self.manifest.name,
+                                    type="map.serial.reconnected",
+                                    session_id=self.session_id,
+                                    payload={"port": self.port},
+                                )
+                            )
+                        except (serial.SerialException, OSError):
+                            await asyncio.sleep(self.reconnect_seconds)
+                            continue
                     raw = await asyncio.to_thread(self._serial.readline)
                     if raw:
                         await publish(
@@ -94,20 +113,8 @@ class SerialSource:
                     )
                     if self._serial is not None:
                         self._serial.close()
+                        self._serial = None
                     await asyncio.sleep(self.reconnect_seconds)
-                    try:
-                        self._open()
-                        await publish(
-                            EventEnvelope.new(
-                                timestamp=self.clock.now(),
-                                source=self.manifest.name,
-                                type="map.serial.reconnected",
-                                session_id=self.session_id,
-                                payload={"port": self.port},
-                            )
-                        )
-                    except (serial.SerialException, OSError):
-                        continue
 
         self._task = asyncio.create_task(run(), name=f"serial-{self.port}")
 

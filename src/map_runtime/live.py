@@ -86,13 +86,7 @@ class LiveRuntime:
 
     async def refresh_health(self) -> dict[str, ComponentHealth]:
         for source, _ in self.sources:
-            if (
-                self.health.get(
-                    source.manifest.name, ComponentHealth(ComponentStatus.OFFLINE)
-                ).status
-                != ComponentStatus.OFFLINE
-            ):
-                self.health[source.manifest.name] = await source.health()
+            self.health[source.manifest.name] = await source.health()
         return dict(self.health)
 
     async def stop(self) -> None:
