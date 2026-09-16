@@ -17,6 +17,7 @@ The first reference implementation will support ReSpeaker XVF3800/XIAO hardware 
 - Raw media remains in a local sensory/media store. Events and optional memory adapters retain references and provenance.
 - KGK is an optional memory/provenance adapter, never a runtime dependency.
 - Cheap local observation runs first; selective small-VLM and event-driven large-VLM review come later.
+- Speech synthesis is an optional output-provider boundary. APE may supply expressive intent, but MAP never receives or infers character psychology.
 - Permissions are declared per plugin. Terminal and device observation begin read-only.
 - Docker is not required for local development.
 
@@ -31,6 +32,8 @@ M0 is implemented as a deliberately small vertical slice:
 - tests and a runnable demo.
 
 M1 and M2 are fully ticketed, but not claimed as implemented. See [M0-M2 implementation tickets](docs/tickets/M0-M2.md).
+
+The agreed APE/MAP ownership boundary and planned Chatterbox Turbo adapter are documented in [APE integration](docs/integrations/ape.md) and [voice integration tickets](docs/tickets/VOICE.md).
 
 ## Run the M0 demo
 
