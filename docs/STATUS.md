@@ -24,6 +24,10 @@ Status against **MAP Runtime — Complete Revised Jira Plan for Codex**, verifie
 - **MAP-701 through MAP-704:** unified video/audio/terminal/serial/USB/observation/event timeline,
   synchronized moment lookup, local interactive replay HTML, evidence/confidence/correlation/provenance
   inspection, and normalized runtime health snapshots for plugin/provider/device views.
+- **MAP-801 through MAP-806:** generic knowledge promotion/search contracts, reference KGK adapter,
+  explicit event-to-knowledge conversion, raw-exhaust denial policy, complete MAP event/evidence/model
+  provenance, and custom-provider replaceability. A real in-memory KGK v1.0 probe promoted and retrieved
+  `XIAO --device_reset--> recovered` without writing a database or modifying the KGK checkout.
 
 ## Real-device evidence
 

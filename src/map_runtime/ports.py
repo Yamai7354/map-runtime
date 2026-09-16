@@ -9,6 +9,8 @@ from map_runtime.contracts import (
     ComponentHealth,
     Episode,
     EventEnvelope,
+    KnowledgePromotion,
+    KnowledgeRecord,
     MediaReference,
     Observation,
     PluginManifest,
@@ -82,9 +84,9 @@ class MediaStore(Protocol):
 class KnowledgeProvider(Protocol):
     manifest: PluginManifest
 
-    async def remember(self, episode: Episode) -> str: ...
+    async def promote(self, promotion: KnowledgePromotion) -> str: ...
 
-    async def search(self, query: str, *, limit: int = 10) -> Sequence[Episode]: ...
+    async def search(self, query: str, *, limit: int = 10) -> Sequence[KnowledgeRecord]: ...
 
 
 class ReasoningProvider(Protocol):

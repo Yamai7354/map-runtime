@@ -327,6 +327,48 @@ class Episode:
 
 
 @dataclass(frozen=True, slots=True)
+class KnowledgePromotion:
+    subject_label: str
+    subject_type: str
+    relation: str
+    object_label: str
+    object_type: str
+    namespace: str
+    confidence: Confidence
+    source_event_ids: tuple[str, ...]
+    evidence_refs: tuple[EvidenceReference, ...] = ()
+    observed_at: datetime | None = None
+    model: str | None = None
+    model_version: str | None = None
+    properties: Mapping[str, JsonValue] = field(default_factory=dict)
+
+    def __post_init__(self) -> None:
+        required = (
+            self.subject_label,
+            self.subject_type,
+            self.relation,
+            self.object_label,
+            self.object_type,
+            self.namespace,
+        )
+        if any(not value for value in required):
+            raise ValueError("knowledge promotion identity fields are required")
+        if not self.source_event_ids:
+            raise ValueError("knowledge promotion requires source event IDs")
+        object.__setattr__(self, "properties", dict(self.properties))
+
+
+@dataclass(frozen=True, slots=True)
+class KnowledgeRecord:
+    record_id: str
+    subject: str
+    relation: str
+    object: str
+    confidence: Confidence
+    provenance: Mapping[str, JsonValue] = field(default_factory=dict)
+
+
+@dataclass(frozen=True, slots=True)
 class PluginManifest:
     name: str
     version: str
