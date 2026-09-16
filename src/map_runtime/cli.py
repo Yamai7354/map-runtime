@@ -15,8 +15,10 @@ from map_runtime.clock import RuntimeClock
 from map_runtime.config import RuntimeConfig
 from map_runtime.contracts import ComponentHealth
 from map_runtime.demo import RecordingConsumer, SyntheticSource
+from map_runtime.event_store import SQLiteEventStore
 from map_runtime.live import LiveRuntime
 from map_runtime.media_store import FilesystemMediaStore
+from map_runtime.replay import ReplayWorkbench, UnifiedTimeline, latest_health
 from map_runtime.runtime import MapRuntime
 
 
@@ -97,6 +99,22 @@ async def _camera_smoke(device_index: int) -> int:
     return 0
 
 
+async def _build_replay(session_dir: Path, output: Path | None) -> int:
+    store_path = session_dir / "events.sqlite3"
+    if not store_path.is_file():
+        raise FileNotFoundError(f"event store not found: {store_path}")
+    store = SQLiteEventStore(store_path)
+    try:
+        events = await store.query()
+    finally:
+        store.close()
+    target = output or session_dir / "replay.html"
+    ReplayWorkbench(UnifiedTimeline(events), health=latest_health(events)).write(target)
+    print(f"Replay written: {target.resolve()}")
+    print(f"Timeline events: {len(events)}")
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="map-runtime",
@@ -109,6 +127,9 @@ def build_parser() -> argparse.ArgumentParser:
     run.add_argument("--seconds", type=float, default=5.0)
     camera = subcommands.add_parser("camera-smoke", help="run the real camera checkpoint")
     camera.add_argument("--device-index", type=int, default=0)
+    replay = subcommands.add_parser("replay", help="build a local replay workbench")
+    replay.add_argument("session_dir", type=Path)
+    replay.add_argument("--output", type=Path)
     return parser
 
 
@@ -120,4 +141,6 @@ def main(argv: Sequence[str] | None = None) -> int:
         return asyncio.run(_run_live(args.config, args.seconds))
     if args.command == "camera-smoke":
         return asyncio.run(_camera_smoke(args.device_index))
+    if args.command == "replay":
+        return asyncio.run(_build_replay(args.session_dir, args.output))
     raise AssertionError(f"unhandled command: {args.command}")

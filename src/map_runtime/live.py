@@ -9,7 +9,7 @@ from map_runtime.bus import InMemoryEventBus
 from map_runtime.camera import OpenCVCameraSource
 from map_runtime.clock import RuntimeClock
 from map_runtime.config import RuntimeConfig
-from map_runtime.contracts import ComponentHealth, ComponentStatus
+from map_runtime.contracts import ComponentHealth, ComponentStatus, EventEnvelope
 from map_runtime.device_sources import SerialSource, UsbDeviceSource
 from map_runtime.event_store import SQLiteEventStore
 from map_runtime.media_store import FilesystemMediaStore
@@ -72,6 +72,7 @@ class LiveRuntime:
                 )
 
     async def start(self) -> None:
+        await self._publish_health("Event Bus", self.health["Event Bus"])
         for source, settings in self.sources:
             name = source.manifest.name
             try:
@@ -83,11 +84,35 @@ class LiveRuntime:
                 self.health[name] = ComponentHealth(
                     ComponentStatus.OFFLINE, f"{type(exc).__name__}: {exc}"
                 )
+            await self._publish_health(name, self.health[name])
 
     async def refresh_health(self) -> dict[str, ComponentHealth]:
         for source, _ in self.sources:
-            self.health[source.manifest.name] = await source.health()
+            name = source.manifest.name
+            previous = self.health.get(name)
+            current = await source.health()
+            self.health[name] = current
+            if previous != current:
+                await self._publish_health(name, current)
         return dict(self.health)
+
+    async def _publish_health(self, name: str, health: ComponentHealth) -> None:
+        manifest = self.sessions.current
+        assert manifest is not None
+        await self.bus.publish(
+            EventEnvelope.new(
+                timestamp=self.clock.now(),
+                source="map.runtime",
+                type="map.health.status",
+                session_id=manifest.session_id,
+                payload={
+                    "component": name,
+                    "status": health.status.value,
+                    "message": health.message,
+                    "details": dict(health.details),
+                },
+            )
+        )
 
     async def stop(self) -> None:
         for source, _ in reversed(self.sources):

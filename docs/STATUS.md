@@ -21,6 +21,9 @@ Status against **MAP Runtime — Complete Revised Jira Plan for Codex**, verifie
 - **MAP-601 through MAP-605:** ordered temporal correlation, immutable observation references,
   weighted confidence contributions, expectation/state-machine divergence, and event-triggered
   pre/post evidence preservation. Derived interpretations are explicitly labeled and never replace observations.
+- **MAP-701 through MAP-704:** unified video/audio/terminal/serial/USB/observation/event timeline,
+  synchronized moment lookup, local interactive replay HTML, evidence/confidence/correlation/provenance
+  inspection, and normalized runtime health snapshots for plugin/provider/device views.
 
 ## Real-device evidence
 
