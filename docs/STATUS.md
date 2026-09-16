@@ -18,6 +18,9 @@ Status against **MAP Runtime — Complete Revised Jira Plan for Codex**, verifie
 - **MAP-501 through MAP-508:** OpenCV motion/frame/brightness/ROI change metrics, ROI sampling policies,
   ArUco and AprilTag-family marker tracking, a small-VLM observation contract, normalized compute
   governor, preserved attention-debt queue, PCM16 voice-activity gating, and speech-transcription contract.
+- **MAP-601 through MAP-605:** ordered temporal correlation, immutable observation references,
+  weighted confidence contributions, expectation/state-machine divergence, and event-triggered
+  pre/post evidence preservation. Derived interpretations are explicitly labeled and never replace observations.
 
 ## Real-device evidence
 
