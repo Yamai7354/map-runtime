@@ -44,9 +44,9 @@ Status against **MAP Runtime — Complete Revised Jira Plan for Codex**, verifie
 - **MAP-1401 through MAP-1406:** frozen plugin API v1, compatibility and permission enforcement, typed SDK
   scaffolds for every provider role, explicit disk/SQLite/corruption/provider failure handling, recovery tests,
   packaged type information, optional voice installation, security review, and complete setup/integration docs.
-- **MAP-1407:** release tooling, source/wheel builds, tracked-file privacy scan, and third-party notice review
-  are complete. Public-release completion is intentionally blocked only on the project owner's outbound
-  license selection; the release checker fails closed while `LICENSE` is absent.
+- **MAP-1407:** release tooling, source/wheel builds, tracked-file privacy scan, third-party notice review,
+  and the Apache License 2.0 outbound license are complete. The release checker passes on the clean tree;
+  tagging and publication remain explicit owner actions.
 
 ## Real-device evidence
 

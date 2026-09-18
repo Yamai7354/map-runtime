@@ -7,6 +7,7 @@
 5. Review `docs/SECURITY.md` and `THIRD_PARTY_NOTICES.md`.
 6. Validate every command in `docs/GETTING_STARTED.md` on the clean release copy.
 7. Create the release copy from tracked files only; never copy the working directory wholesale.
-8. Tag and publish only after the repository license has been selected and included.
+8. Tag and publish only with explicit owner approval.
 
-The release checker deliberately blocks publication when `LICENSE` is absent. Choosing the project's outbound license is an owner decision rather than an implementation detail.
+The project uses the Apache License 2.0. The release checker deliberately blocks publication if `LICENSE`
+is absent. Tagging and publication remain explicit owner actions rather than automatic release steps.
