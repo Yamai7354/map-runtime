@@ -9,7 +9,8 @@ sources -> sensory buffers -> perception -> attention -> normalized events
         -> correlation -> optional memory -> reasoning -> consumers
 ```
 
-The first reference implementation will support ReSpeaker XVF3800/XIAO hardware work by aligning camera, microphone, terminal, serial, USB, and screen evidence on one canonical timeline.
+The reference implementation supports ReSpeaker XVF3800/XIAO hardware work by aligning camera,
+microphone, terminal, serial, USB, and screen evidence on one canonical timeline.
 
 ## Architectural commitments
 
@@ -72,7 +73,7 @@ The local Silero checkpoint belongs at `models/speech/silero_vad.onnx`; model we
 ## Repository guide
 
 ```text
-src/map_runtime/       runtime contracts and M0 implementation
+src/map_runtime/       runtime contracts and implementation
 tests/                 acceptance-oriented tests
 docs/ARCHITECTURE.md   system boundaries and invariants
 docs/ROADMAP.md        M0-M9 milestone roadmap
