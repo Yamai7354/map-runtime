@@ -32,12 +32,16 @@ voice = [
   "torch==2.6.0; sys_platform == 'win32'",
   "torchaudio==2.6.0; sys_platform == 'win32'",
 ]
+agent = [
+    "mcp>=1.2,<2",
+]
 elevenlabs = [
     "elevenlabs>=2,<3",
 ]
 
 [project.scripts]
 map-runtime = "map_runtime.cli:main"
+map-bench-mcp = "map_runtime.bench_mcp:main"
 
 [dependency-groups]
 dev = [
