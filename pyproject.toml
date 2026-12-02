@@ -32,6 +32,9 @@ voice = [
   "torch==2.6.0; sys_platform == 'win32'",
   "torchaudio==2.6.0; sys_platform == 'win32'",
 ]
+elevenlabs = [
+    "elevenlabs>=2,<3",
+]
 
 [project.scripts]
 map-runtime = "map_runtime.cli:main"
