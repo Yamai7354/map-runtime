@@ -70,7 +70,7 @@ uv run python examples/validate_audio_input.py path\to\speech-16k.wav
 - [Plugin SDK](SDK.md)
 - [KGK](integrations/kgk.md)
 - [MAR](integrations/mar.md)
-- [APE boundary](integrations/ape.md)
+- [Character-runtime boundary (written for APE, now CRS)](integrations/ape.md)
 - [Chatterbox Turbo](integrations/chatterbox.md)
 - [ReSpeaker/XIAO](reference/respeaker-xiao.md)
 - [Security](SECURITY.md)

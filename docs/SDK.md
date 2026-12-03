@@ -47,4 +47,4 @@ class MyConsumer(ConsumerProviderTemplate):
 - Capability mismatches fail during registration with a human-readable error.
 - Raw media stays behind `MediaReference`; event payloads never embed it.
 
-Contract fixtures intended for APE/MAR live under `fixtures/`. The speech v1 fixture is `fixtures/speech/request-v1.json`.
+Contract fixtures intended for character runtimes (CRS, formerly APE) and MAR live under `fixtures/`. The speech v1 fixture is `fixtures/speech/request-v1.json`.

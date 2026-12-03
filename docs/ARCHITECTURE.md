@@ -48,7 +48,9 @@ Every arrow is a contract boundary. Components exchange immutable values, events
 
 `SourceProvider`, `PerceptionProvider`, `AttentionProvider`, `MediaStore`, `EventStore`, `KnowledgeProvider`, `ReasoningProvider`, `Consumer`, `OutputProvider`, and `SpeechSynthesisProvider` are replaceable interfaces. `PluginManifest` declares roles, capabilities, and plugin API version. Core defines the transport seams while provider packages publish their real capability schemas.
 
-## APE, MAR, and voice-output boundary
+## Character runtime, MAR, and voice-output boundary
+
+This boundary was written for APE. APE was retired in November 2026 and replaced by CRS (`E:\ai\crs`), which does not yet connect to MAP. "APE" below means the character runtime.
 
 - **MAP reports what happened** and retains the evidence needed to verify it.
 - **APE decides what it means for behavior** and produces agent-level relevance, affect, expression, prepared speech text, an expressive voice intent, and an opaque voice-profile selection.
@@ -58,6 +60,19 @@ Every arrow is a contract boundary. Components exchange immutable values, events
 MAP does not accept `agent_id`, `CharacterProfile`, feelings, personality traits, or relationship state in the synthesis contract. APE may map an agent to an opaque `voice_profile_id`; only the provider adapter resolves that ID to technical voice identity settings.
 
 For Chatterbox Turbo, APE owns whether supported paralinguistic tags such as `[sigh]` or `[laugh]` belong in the prepared text. The MAP adapter validates/passes supported syntax but does not add character mannerisms. Provider-native sampling and identity settings remain explicit and auditable.
+
+`SpeechOutputLifecycle` is MAP's source-owned render/playback evidence seam. It
+wraps an existing `SpeechSynthesisProvider`, `MediaStore`, and `OutputProvider`
+without changing those protocols. It emits synthesis and playback
+started/completed/failed/cancelled events with one MAP clock and an explicit
+causation chain. Events contain request/provider/output IDs, technical audio
+metadata, checksums, and media references—not prepared text, voice-profile ID,
+request metadata, audio bytes, agent identity, or exception messages. Equal
+platform clock readings are advanced by one nanosecond inside this source so
+SQLite replay cannot reorder its causal chain by random event ID.
+Physical playback is serialized. A request cancelled while waiting for the
+output device records `playback.cancelled` at the queue stage without claiming
+that playback started.
 
 ## ReSpeaker reference boundary
 

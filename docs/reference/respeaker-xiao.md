@@ -23,8 +23,9 @@ The Voice Lab trial stack is now represented directly in MAP:
    compute route, and source-audio evidence.
 
 The VAD path remains live if Whisper is busy. A CUDA runtime error degrades only transcription and
-causes an explicit CPU/int8 retry. The three APE agents should subscribe to MAP's speech events instead
-of loading three copies of Silero.
+causes an explicit CPU/int8 retry. Character agents should subscribe to MAP's speech events instead
+of loading their own copies of Silero. (This was written for APE's three agents; APE was retired in
+November 2026 and CRS does not yet consume MAP speech events.)
 
 The current generic source still captures the enumerated Windows microphone. Migrating the XIAO's
 Wi-Fi audio WebSocket transport and playback transport from Voice Lab is a separate hardware-adapter

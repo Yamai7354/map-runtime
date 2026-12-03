@@ -1,6 +1,35 @@
 # Implementation Status
 
+## Additions after the M0-M14 plan — 2026-12-02
+
+- `8c54d03`: `ElevenLabsSpeechProvider` renders `eleven_v4` speech as PCM-16 WAV for the existing
+  sounddevice output; `ElevenLabsTranscriptionProvider` uses Scribe v3 and emits the same
+  `speech.transcript` observations as faster-whisper. Optional `elevenlabs` extra; reads
+  `ELEVENLABS_API_KEY` from the environment. Covered by `tests/test_elevenlabs.py` (mocked SDK).
+- `1c864a9`: `map-bench-mcp` stdio MCP server for the Kasa EC60 bench camera (snapshot, zoom, burst,
+  status; go2rtc RTSP with USB-webcam fallback) and `scripts/local_vision_agent.py`, which asks a cloud
+  vision model by default with LM Studio as `--provider local`. Optional `agent` extra. See
+  [bench camera MCP](BENCH_CAMERA_MCP.md).
+- APE, the planned character consumer, was retired in November 2026 and replaced by CRS. CRS does not
+  use MAP yet.
+- The AUD-03 KGK adapter repair below, the camera launchers and `docs/CAMERA_LAUNCHER.md` are still
+  uncommitted in this checkout as of 2026-12-03.
+
+## AUD-03 knowledge-boundary repair — 2026-10-18
+
+The KGK reference adapter now requires a host-issued namespace scope. Host setup durably registers
+`map.<session_id>` before constructing the provider; scoped promotion/search/hydration preserve the
+project boundary. A real persistent-KGK test verifies foreign-record exclusion, denied namespace
+substitution, provenance retention and retrieval after reopen. This adapter work does not requalify
+the historical device/provider results below. See [KGK setup](integrations/kgk.md).
+
 Status against **MAP Runtime — Complete Revised Jira Plan for Codex**, verified 2026-09-16.
+
+The 2026-09-19 speech-output lifecycle addition passed the full 84-test suite,
+strict Mypy across 35 source files, scoped Ruff over `src`/`tests`, compilation,
+lock validation, and source/wheel builds. Repository-wide Ruff also scans the
+unrelated untracked `.tmp_resume_tailor/` workspace and reports two findings
+there; MAP source and tests are clean.
 
 ## Implemented
 
@@ -38,6 +67,9 @@ Status against **MAP Runtime — Complete Revised Jira Plan for Codex**, verifie
   provider; optional direct Chatterbox Turbo adapter; local WAV storage; and public output-provider
   seam. Turbo's ignored `exaggeration`, `cfg_weight`, and `min_p` controls are explicitly rejected.
   MAP remains agent-unaware and reports semantic intent dimensions that lack a measured Turbo mapping.
+  `SpeechOutputLifecycle` now emits a privacy-safe, persisted causal chain for synthesis and local
+  playback success, failure, and cancellation while returning exact completion event IDs. Physical
+  playback is serialized, including an honest cancellation event for requests cancelled in the queue.
 - **MAP-1301 through MAP-1305:** complete six-stream ReSpeaker/XIAO configuration, reset and firmware-flash
   state machines, ROI-based physical hardware observations, and an end-to-end retained-session processor
   covering correlation, evidence preservation, SQLite, KGK promotion, MAR review/expansion, and replay.
@@ -57,6 +89,13 @@ Status against **MAP Runtime — Complete Revised Jira Plan for Codex**, verifie
 - XIAO appeared as USB VID `0x303A`, PID `0x1001`, serial device `COM5`; the read-only serial provider
   received live firmware status lines at 115200 baud.
 - USB monitoring reported one matching present device, and local screen capture wrote a 1920x1080 frame.
+- On 2026-09-19, Chatterbox Turbo 0.1.7 loaded on the RTX 3060 and generated a
+  2.44-second, 24 kHz WAV through `MapOutputObservationBinding`.
+  `SoundDeviceOutputProvider` completed blocking playback on Windows device 5
+  (`Speakers (Realtek(R) Audio)`), all four lifecycle events reached a healthy
+  Observer ledger, and the retained WAV hash matched its MAP media reference.
+  This proves the real provider/driver/device call path, not microphone-captured
+  acoustic output or ReSpeaker-specific playback.
 
 ## MAP-408 milestone
 

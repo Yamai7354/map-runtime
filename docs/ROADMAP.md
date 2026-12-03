@@ -32,6 +32,8 @@ APE character profile + moment
 - **VOICE-02, before the M8 exit gate:** implement and empirically verify the local Chatterbox Turbo adapter.
 - **VOICE-03, during M8:** prove APE/MAR interoperability through the public contract without importing APE into MAP Core.
 
+APE was retired in November 2026 and replaced by CRS, which currently calls ElevenLabs directly and has no MAP integration. The APE steps above are historical; a future CRS-to-MAP voice link would reuse the same contract.
+
 The detailed dependencies and acceptance tests live in [VOICE.md](tickets/VOICE.md). The ownership boundary lives in [ape.md](integrations/ape.md).
 
 ## Sequencing rules

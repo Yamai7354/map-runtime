@@ -16,7 +16,7 @@ Supported contract tags for the first adapter are `[cough]`, `[laugh]`, `[chuckl
 
 ## Identity and expression boundary
 
-APE supplies an opaque voice-profile ID and optional `ExpressiveVoiceIntent`. The adapter resolves that ID locally to a reference clip, nonzero seed, and sampling defaults. MAP never receives an agent ID, character name, personality, feeling, belief, or relationship state.
+The character runtime (planned as APE; now CRS, not yet connected to MAP) supplies an opaque voice-profile ID and optional `ExpressiveVoiceIntent`. The adapter resolves that ID locally to a reference clip, nonzero seed, and sampling defaults. MAP never receives an agent ID, character name, personality, feeling, belief, or relationship state.
 
 Turbo 0.1.7 has no verified numeric mapping for the frozen semantic intent dimensions. Active dimensions therefore produce explicit result warnings while prepared text and supported tags remain unchanged.
 
@@ -30,6 +30,25 @@ The opt-in GPU test generated four local clips from the checkpoint's built-in re
 - random-seed durations: `2.68 s` and `2.56 s`
 
 WAV hashes differed even for the fixed-seed pair, so byte identity is deliberately not the acceptance criterion. The retained local report is `sessions/chatterbox-turbo-acceptance-20260916/metrics.json`.
+
+## Observer lifecycle and playback acceptance
+
+On 2026-09-19, a separate controlled smoke loaded Chatterbox Turbo 0.1.7 on
+the RTX 3060, synthesized a 2.44-second 24 kHz clip, and completed blocking
+sounddevice playback on Windows output device 5 (`Speakers (Realtek(R)
+Audio)`) through Event Observer's `MapOutputObservationBinding`.
+
+The retained trace contains exactly synthesis started/completed followed by
+playback started/completed, with strict causation links, four successful bus
+deliveries, zero bus failures, a healthy Observer checkpoint, and no prepared
+text or voice-profile ID in the report or ledger. The WAV SHA-256 is
+`d9fbe3a3558e883473b4918f9c15217b249dada8add41bbe417e8beb817e4f02`.
+Evidence is retained under
+`sessions/observer-output-smoke-20260919/`.
+
+This is driver/device-call proof rather than microphone or loopback capture of
+the acoustic result. It also used Realtek speakers, not a ReSpeaker output
+endpoint. Production-host construction remains separate.
 
 Run the same check in an environment containing the pinned package:
 

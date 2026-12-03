@@ -1,7 +1,15 @@
 # APE Integration Boundary
 
-- Status: agreed planning boundary
-- Updated: 2026-09-16
+- Status: agreed planning boundary; **APE retired**
+- Updated: 2026-09-16 (status note 2026-12-03)
+
+> **APE is no longer active.** The Agent Personality Engine's multi-agent design was retired in
+> November 2026 and its repo became **CRS** (Character Runtime and Staging, `E:\ai\crs`), which runs
+> the characters Ruoxi and Meiling on MAR and KGK. As of 2026-12-03 CRS does **not** integrate with
+> MAP: it has no MAP adapter, calls ElevenLabs directly for voice, and its old `ape.map_adapter`
+> boundary was removed with the multi-agent code. The boundary below still describes how a character
+> runtime should meet MAP; read "APE" as "the character runtime (now CRS)". Ticket names such as APE-3
+> are historical.
 
 ## Ownership in one sentence
 
@@ -20,7 +28,7 @@ MAP owns observable reality and synthesis mechanics; APE owns character meaning 
 | Durable knowledge graph | KGK | Optional MAP memory/provenance adapter; direct domain client for APE |
 | Speech synthesis mechanics | MAP provider plugin | Request to audio `MediaReference` |
 | Character-to-voice assignment and per-moment vocal intent | APE | Opaque voice profile plus `ExpressiveVoiceIntent` |
-| Playback through ReSpeaker/XIAO | MAP reference application | Consumer of synthesized local audio |
+| Playback through ReSpeaker/XIAO | MAP reference application | `SpeechOutputLifecycle` drives the output provider and emits source-owned proof events |
 
 The word **attention** remains valid in MAP for sensory/compute allocation. APE uses **agent attention** for character relevance over an already structured event.
 
@@ -35,6 +43,11 @@ VOICE-01 will finalize names and serialization, but the request must carry only 
 - session/request/correlation identifiers.
 
 The request must not carry an agent ID, a `CharacterProfile`, personality prose, feelings, goals, beliefs, or relationship state. MAP does not translate character prose into voice settings.
+
+The composition host may supply a MAP causation ID and must propagate the
+request/session/correlation identity. MAP's lifecycle events never add the APE
+agent ID or copy the prepared text. Cross-system agent/run association belongs
+in the Event Observer adapter context, not the MAP envelope.
 
 The result must include:
 

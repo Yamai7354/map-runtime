@@ -21,7 +21,10 @@ microphone, terminal, serial, USB, and screen evidence on one canonical timeline
   optional and event-triggered; no default VLM has been selected yet.
 - Incoming speech uses one shared MAP route: CPU Silero VAD, local faster-whisper transcription,
   and normalized speech-state events for every subscribed agent.
-- Speech synthesis is an optional output-provider boundary. APE may supply expressive intent, but MAP never receives or infers character psychology.
+- Speech synthesis is an optional output-provider boundary. `SpeechOutputLifecycle`
+  publishes causal render/playback events around existing providers without
+  copying prepared text or agent identity. A character runtime (CRS, which replaced APE) may supply expressive intent,
+  but MAP never receives or infers character psychology.
 - Permissions are declared per plugin. Terminal and device observation begin read-only.
 - Docker is not required for local development.
 
@@ -36,18 +39,24 @@ The complete revised M0-M14 plan is implemented:
 - real OpenCV camera, sounddevice microphone, serial, USB-serial device, terminal-tail, and screen sources.
 - local perception, CPU Silero VAD, RTX 3060 faster-whisper transcription, attention, correlation,
   preservation, replay, KGK and MAR adapters;
-- verified Chatterbox Turbo speech output and ReSpeaker/XIAO end-to-end reference workflow;
-- frozen plugin API v1, SDK scaffolds, capability enforcement, recovery tests, and release tooling.
+- verified Chatterbox Turbo speech output, privacy-safe synthesis/playback
+  lifecycle contracts, and ReSpeaker/XIAO end-to-end reference workflow;
+- frozen plugin API v1, SDK scaffolds, capability enforcement, recovery tests, and release tooling;
+- optional ElevenLabs speech output (`eleven_v4`) and transcription (Scribe v3) providers (`elevenlabs` extra, 2026-12-02);
+- `map-bench-mcp`, a stdio MCP server exposing the Kasa EC60 bench camera to agents, plus a vision-agent launcher (`agent` extra, 2026-12-02). See [bench camera MCP](docs/BENCH_CAMERA_MCP.md).
 
 The real Rocketfish camera milestone passes. Camera, microphone, COM5 serial, XIAO USB presence,
 and screen capture have each run successfully on the reference machine. MAP-408 passed with synchronized
 camera evidence, USB/serial loss and return, and live firmware recovery output. See [implementation status](docs/STATUS.md).
 
-The agreed APE/MAP ownership boundary and planned Chatterbox Turbo adapter are documented in [APE integration](docs/integrations/ape.md) and [voice integration tickets](docs/tickets/VOICE.md).
+The character-runtime/MAP ownership boundary (written for APE, which was retired in November 2026 and replaced by CRS) and the Chatterbox Turbo adapter plan are documented in [APE integration](docs/integrations/ape.md) and [voice integration tickets](docs/tickets/VOICE.md).
 The direct Turbo adapter and fixed-seed GPU acceptance result are documented in [Chatterbox integration](docs/integrations/chatterbox.md).
 The complete physical reference workflow and real end-to-end result are documented in [ReSpeaker/XIAO reference](docs/reference/respeaker-xiao.md).
 
 ## Run MAP
+
+For one-click Windows webcam capture, double-click `Start MAP Camera.cmd`.
+See [camera launcher](docs/CAMERA_LAUNCHER.md) for stopping, storage, and troubleshooting.
 
 Requires Python 3.12 and `uv`.
 

@@ -12,7 +12,7 @@
 
 ## Privacy boundary
 
-Raw camera, microphone, and screen material remains local unless a separately granted provider transmits it. KGK promotion denies raw stream exhaust and keeps evidence references rather than media bytes. APE personality and private character state are not MAP data.
+Raw camera, microphone, and screen material remains local unless a separately granted provider transmits it. KGK promotion denies raw stream exhaust and keeps evidence references rather than media bytes. Character-runtime (CRS, formerly APE) personality and private character state are not MAP data.
 
 ## Release review
 
